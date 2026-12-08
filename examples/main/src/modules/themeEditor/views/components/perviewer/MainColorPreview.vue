@@ -27,7 +27,7 @@
   import SectionWrapper from '../SectionWrapper.vue';
   import IntroBox from './IntroBox.vue';
   import { cssVarPrepend } from '@/utils/theme/themeManager';
-  import { cssVarCodex } from '@itshixun/qst-ui-system';
+  import { cssVarCodex, currentThemeOption } from '@itshixun/qst-ui-system';
 
   const colorTypeList = cssVarCodex['color'];
   type ColorType = (typeof colorTypeList)[number];
@@ -41,8 +41,15 @@
     return scheme;
   });
 
+  // 主题类名挂载在 targetEl 上（demo 中为 #app），从该元素读取变量值
+  const getThemeTargetEl = () => {
+    const targetEl = currentThemeOption.targetEl;
+    const el = Array.isArray(targetEl) ? targetEl[0] : targetEl;
+    return (el as HTMLElement) || document.documentElement;
+  };
+
   const getCssVarValue = (cssVar: string) => {
-    return getComputedStyle(document.documentElement).getPropertyValue(cssVar);
+    return getComputedStyle(getThemeTargetEl()).getPropertyValue(cssVar).trim();
   };
 
   const generateColorVars = (color: string) => {

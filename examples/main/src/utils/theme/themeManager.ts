@@ -42,6 +42,11 @@ export const editorCategories: ThemeEditorCategory[] = [
     configType: ThemeEditorControlType.Color,
   },
   {
+    title: '自定义附加色',
+    category: ThemeCategory.ExtraColor,
+    configType: ThemeEditorControlType.Color,
+  },
+  {
     title: '圆角',
     category: ThemeCategory.BorderRadius,
     configType: ThemeEditorControlType.Input,
