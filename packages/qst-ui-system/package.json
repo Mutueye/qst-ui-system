@@ -44,8 +44,8 @@
     "@rollup/plugin-terser": "^0.4.4",
     "@rollup/plugin-typescript": "^11.1.6",
     "@types/lodash-es": "^4.17.12",
-    "@typescript-eslint/eslint-plugin": "^7.4.0",
-    "@typescript-eslint/parser": "^7.4.0",
+    "@typescript-eslint/eslint-plugin": "^8.75.0",
+    "@typescript-eslint/parser": "^8.75.0",
     "element-theme-chalk": "^2.15.14",
     "eslint": "^9.18.0",
     "eslint-config-prettier": "^10.0.1",
@@ -70,8 +70,8 @@
     "stylelint-config-recommended-scss": "^14.1.0",
     "stylelint-config-recommended-vue": "^1.6.0",
     "stylelint-config-standard": "^37.0.0",
-    "typescript": "^5.4.3",
-    "typescript-eslint": "^8.21.0"
+    "typescript": "6.0.3",
+    "typescript-eslint": "^8.75.0"
   },
   "lint-staged": {
     "*.{vue,js,ts,jsx,tsx,md,json}": "eslint --fix"

@@ -5,7 +5,9 @@
     "outDir": "./dist",
     "resolveJsonModule": true,
     "esModuleInterop": true,
-    "moduleResolution": "node",
+    "strict": false,
+    "moduleResolution": "bundler",
+    "rootDir": "./src",
     "declaration": true,
     "declarationDir": "."
   },

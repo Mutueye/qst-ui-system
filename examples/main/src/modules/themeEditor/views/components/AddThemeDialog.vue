@@ -103,7 +103,7 @@
   // 关闭时重置弹窗内容
   const handleClose = () => {
     state.show = false;
-    formRef.value && formRef.value.resetFields();
+    formRef.value?.resetFields();
   };
 
   defineExpose({ open });
