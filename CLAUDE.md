@@ -18,3 +18,49 @@
 - 如果配置或状态无效且没有 `nextCommand`，停止并报告原因；不要猜测另一个 workflow。
 - 不能只因为存在 active change 就把无关任务挂到该 change。Native 的未提交改动由 Native 入口检查，不由探针自动归因。
 </comet-ambient-resume>
+
+---
+
+## 项目概览
+
+qst-ui-system：QST 前端 UI 基础库 monorepo（pnpm workspaces，`packages/*` + `examples/*`）。
+
+对接设计端定制的主题规范（颜色/间距/圆角/边框等），生成基于 element-plus CSS 变量的主题配置，并适配 UnoCSS 等 CSS 框架；附带 normalize 等全局样式。设计端通过主题编辑器导出 JSON 主题列表，前端调用 `initQstTheme()` 注入主题样式。
+
+## 目录结构
+
+- `packages/qst-ui-system/` — 主题库本体，发布为 `@itshixun/qst-ui-system`（产物 `dist/index.common.js` / `dist/index.es.js`）。
+  - 入口 `src/index.ts`，导出 `src/theme/`：`defaultThemeList`、`theme`（`initQstTheme` 等）、`themeForUnocss`、`types`、`utils`。
+  - `src/styles/scss/`（`normalize.scss`、`override_element_plus.scss`）经 sass 编译为 `src/styles/css/`。
+  - 构建：Rollup 输出 cjs + es（terser 压缩），外部依赖仅 `color2k`。
+- `examples/main/` — Vue 3 + Vite + UnoCSS 示例应用（含主题编辑器），依赖 workspace 内的 `@itshixun/qst-ui-system`，组件测试用 vitest（jsdom）。
+- `docs/comet/` — Comet 工作流产物（changes、brief 等）。
+- `.agents/skills/` — Comet 相关 skills（comet、comet-native 等）。
+
+## 常用命令
+
+根目录：
+
+- `pnpm build` — 构建全部 workspace 包（主题库：sass 编译样式 + Rollup）。
+- `pnpm dev` — 先构建，再并行启动各包 dev。
+- `pnpm lint` — 各包依次 lint（simple-git-hooks pre-commit 同样执行）。
+- `pnpm pub` — 构建并发布 `@itshixun/qst-ui-system`。
+- 注意：根目录 `pnpm test` 是占位脚本（直接报错退出）；真实测试在 `examples/main` 下运行。
+
+`packages/qst-ui-system/`：
+
+- `pnpm build` / `pnpm watch` — 样式编译 + Rollup 构建。
+- `pnpm lint`（lint-staged → eslint --fix）、`pnpm format`（prettier --write）、`pnpm lint:es:check`、`pnpm lint:style:check`（stylelint）。
+- `pnpm pub` — 构建并 `npm publish`。
+
+`examples/main/`：
+
+- `pnpm dev` — Vite dev server。
+- `pnpm build:example` — vue-tsc 类型检查 + vite build。
+- `pnpm test` — vitest run（`test:coverage` / `test:watch` 可用）。
+
+## 约定
+
+- 包管理用 pnpm（workspace）；示例包标注 `packageManager: pnpm@8.3.0`。
+- 主题库样式只改 `src/styles/scss/`，css 为编译产物；新增样式需同步考虑 sass 编译。
+- 发布前确保 `pnpm build` 与 `pnpm lint` 通过（pre-commit 会自动 lint）。
