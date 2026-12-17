@@ -1,48 +1,175 @@
 import { defaultThemeList } from './defaultThemeList';
-import { generateThemeStyles } from './utils';
+import { DEFAULT_CSS_LAYER, generateThemeStyles } from './utils';
 import { DayNightModeEnum, ThemeOption, cssVarCodex, UITheme } from './types';
+
+const DEFAULT_STYLE_TAG_ID = 'qst_theme_styles';
+const DEFAULT_THEME_STORAGE_KEY = 'qst-ui-system:theme';
 
 const defaultThemeOption: ThemeOption = {
   namespace: '--el',
   themeList: defaultThemeList,
   cssReset: true,
   uiLibs: 'element-plus',
-  styleTagId: 'qst_theme_styles',
-  autoResetStyleInjection: true,
+  styleTagId: DEFAULT_STYLE_TAG_ID,
+  cssLayer: DEFAULT_CSS_LAYER,
+  persistTheme: true,
+  themeStorageKey: DEFAULT_THEME_STORAGE_KEY,
+  autoResetStyleInjection: false,
 };
 
 export const currentThemeList: UITheme[] = [];
-export const currentThemeOption: ThemeOption = Object.assign({}, defaultThemeOption);
+export const currentThemeOption: ThemeOption = {
+  ...defaultThemeOption,
+  themeList: [...defaultThemeList],
+};
+
+let styleInjectionObserver: MutationObserver | null = null;
+
+const assignDefinedOption = (target: ThemeOption, source?: ThemeOption) => {
+  if (!source) return;
+  (Object.keys(source) as Array<keyof ThemeOption>).forEach((key) => {
+    const value = source[key];
+    if (value !== undefined) {
+      (target as Record<string, unknown>)[key] = value;
+    }
+  });
+};
+
+const resolveAutoResetStyleInjection = (option: ThemeOption) => {
+  if (option.autoResetStyleInjection !== undefined) {
+    return option.autoResetStyleInjection;
+  }
+  const cssLayer = option.cssLayer === undefined ? DEFAULT_CSS_LAYER : option.cssLayer;
+  return cssLayer === false;
+};
+
+const getHeadElement = () => document.head || document.getElementsByTagName('head')[0];
+
+const getThemeStyleElement = () => {
+  const styleTagId = currentThemeOption.styleTagId ?? DEFAULT_STYLE_TAG_ID;
+  let styleEl = document.getElementById(styleTagId) as HTMLStyleElement | null;
+  if (!styleEl) {
+    styleEl = document.createElement('style');
+    styleEl.id = styleTagId;
+    getHeadElement().appendChild(styleEl);
+  }
+  return styleEl;
+};
+
+const resolveThemeStorage = (option: ThemeOption) => {
+  if (option.persistTheme === false) return null;
+  if (option.themeStorage) return option.themeStorage;
+  if (typeof window === 'undefined') return null;
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+};
+
+const readPersistedThemeName = (option: ThemeOption) => {
+  const storage = resolveThemeStorage(option);
+  if (!storage) return null;
+  try {
+    const rawValue = storage.getItem(option.themeStorageKey ?? DEFAULT_THEME_STORAGE_KEY);
+    if (!rawValue) return null;
+    const value = rawValue.trim();
+    if (!value) return null;
+    if (value.startsWith('{') || value.startsWith('"')) {
+      const parsed = JSON.parse(value) as unknown;
+      if (typeof parsed === 'string') return parsed;
+      if (parsed && typeof parsed === 'object') {
+        const record = parsed as Record<string, unknown>;
+        if (typeof record.themeName === 'string') return record.themeName;
+        if (typeof record.name === 'string') return record.name;
+      }
+      return null;
+    }
+    return value;
+  } catch {
+    return null;
+  }
+};
+
+const persistThemeName = (themeName: string, option: ThemeOption) => {
+  const storage = resolveThemeStorage(option);
+  if (!storage) return;
+  try {
+    storage.setItem(option.themeStorageKey ?? DEFAULT_THEME_STORAGE_KEY, themeName);
+  } catch {
+    // Storage can be unavailable in private or restricted contexts.
+  }
+};
+
+const resolveTargetElements = (option: ThemeOption): HTMLElement[] => {
+  if (Array.isArray(option.targetEl)) return option.targetEl;
+  if (option.targetEl) return [option.targetEl];
+  if (typeof document === 'undefined') return [];
+  return [document.documentElement];
+};
+
+const resolveInitialThemeName = (option: ThemeOption, persistedThemeName: string | null) => {
+  const validNames = new Set(currentThemeList.map((theme) => theme.name));
+  if (persistedThemeName && validNames.has(persistedThemeName)) {
+    return persistedThemeName;
+  }
+  if (option.initialThemeName && validNames.has(option.initialThemeName)) {
+    return option.initialThemeName;
+  }
+  if (
+    typeof option.initialThemeIndex === 'number' &&
+    option.initialThemeIndex >= 0 &&
+    option.initialThemeIndex < currentThemeList.length
+  ) {
+    return currentThemeList[option.initialThemeIndex].name;
+  }
+  return currentThemeList[0]?.name ?? null;
+};
+
+const disconnectAutoStyleInjection = () => {
+  if (styleInjectionObserver) {
+    styleInjectionObserver.disconnect();
+    styleInjectionObserver = null;
+  }
+};
 
 /**
  * 初始化QstUI：初始化样式，注入样式，设置默认主题
  * @param option {ThemeOption} UI主题选项
  */
 export const initQstTheme = (option?: ThemeOption) => {
-  // add theme style tag to html header
-  const head = document.head || document.getElementsByTagName('head')[0];
-  const style = document.createElement('style');
-  head.appendChild(style);
-  Object.assign(currentThemeOption, option ? option : {});
-  style.setAttribute('id', currentThemeOption.styleTagId);
+  const previousStyleTagId = currentThemeOption.styleTagId;
+  const nextOption: ThemeOption = {
+    ...defaultThemeOption,
+    themeList: [...defaultThemeList],
+  };
+  assignDefinedOption(nextOption, option);
+  nextOption.autoResetStyleInjection = resolveAutoResetStyleInjection(option ?? {});
 
-  // inject theme css var styles to the style tag
+  // Reset the module-level option for predictable repeated initialization.
+  (Object.keys(currentThemeOption) as Array<keyof ThemeOption>).forEach((key) => {
+    delete currentThemeOption[key];
+  });
+  assignDefinedOption(currentThemeOption, nextOption);
+
+  if (previousStyleTagId && previousStyleTagId !== currentThemeOption.styleTagId) {
+    document.getElementById(previousStyleTagId)?.remove();
+  }
+
+  // Reuse an existing style tag and inject theme css var styles.
+  getThemeStyleElement();
   injectThemeStyle();
 
-  if (currentThemeOption.targetEl && Array.isArray(currentThemeOption.targetEl)) {
-    currentThemeOption.targetEl.forEach((el) => {
-      setThemeClassByIndex(option && option.initialThemeIndex ? option.initialThemeIndex : 0, el);
-    });
-  } else {
-    // set a theme in theme list as current enabled theme
-    setThemeClassByIndex(
-      option && option.initialThemeIndex ? option.initialThemeIndex : 0,
-      currentThemeOption.targetEl as HTMLElement | null
-    );
+  const persistedThemeName = readPersistedThemeName(currentThemeOption);
+  const initialThemeName = resolveInitialThemeName(currentThemeOption, persistedThemeName);
+  if (initialThemeName) {
+    setThemeClassByName(initialThemeName);
   }
 
   if (currentThemeOption.autoResetStyleInjection) {
     autoStyleInjection();
+  } else {
+    disconnectAutoStyleInjection();
   }
 };
 
@@ -51,47 +178,51 @@ export const initQstTheme = (option?: ThemeOption) => {
  * 每次切换页面都会在head内新增部分样式，此时需要重新将主题样式移动到最后，来保证主题样式的覆盖作用
  */
 export const resetThemeStyleInjection = () => {
-  const head = document.head || document.getElementsByTagName('head')[0];
-  const themeEl = document.getElementById(currentThemeOption.styleTagId);
+  if (typeof document === 'undefined') return;
+  const head = getHeadElement();
+  const styleTagId = currentThemeOption.styleTagId ?? DEFAULT_STYLE_TAG_ID;
+  const themeEl = document.getElementById(styleTagId);
+  if (!head || !themeEl) return;
   const lastEl = head.lastElementChild;
-  if (lastEl.id !== themeEl.id) {
+  if (!lastEl || lastEl === themeEl) return;
+  if (themeEl.parentNode === head) {
     head.removeChild(themeEl);
-    head.append(themeEl);
   }
+  head.appendChild(themeEl);
 };
 
 /**
- * 自动重置样式注入功能：监控<head>中的<style>样式顺序，如果新增样式标签，自动将主题样式重置到最底部，保证主题样式的覆盖作用
+ * 自动重置样式注入功能：监控<head>新增的<style>或<link rel="stylesheet">样式，
+ * 自动将主题样式重置到最底部，作为未使用CSS layer时的兼容兜底
  */
 export const autoStyleInjection = () => {
-  const headEl = document.head;
+  disconnectAutoStyleInjection();
+  if (typeof document === 'undefined' || typeof MutationObserver === 'undefined' || !document.head) return;
 
-  const observer = new MutationObserver((mutationsList) => {
+  const headEl = document.head;
+  styleInjectionObserver = new MutationObserver((mutationsList) => {
+    let needReinject = false;
     for (const mutation of mutationsList) {
-      if (mutation.type === 'childList') {
-        // console.log('A child node has been added or removed.');
-        const nodes = mutation.addedNodes;
-        let needReinject = false;
-        nodes.forEach((node) => {
-          const nodeEl = node as HTMLElement;
-          // console.log(document.title + 'added node::::', node, node.nodeType, nodeEl.tagName);
-          if (
-            node.nodeType === Node.ELEMENT_NODE &&
-            nodeEl.tagName.toLowerCase() === 'style' &&
-            nodeEl.id !== currentThemeOption.styleTagId
-          ) {
-            // 如果当前新增node为<style>节点，且不是主题样式<style>
+      if (mutation.type !== 'childList') continue;
+      mutation.addedNodes.forEach((node) => {
+        if (node.nodeType !== Node.ELEMENT_NODE) return;
+        const nodeEl = node as HTMLElement;
+        if (nodeEl.id === currentThemeOption.styleTagId) return;
+        if (nodeEl.tagName.toLowerCase() === 'style') {
+          needReinject = true;
+        } else if (nodeEl.tagName.toLowerCase() === 'link') {
+          const rel = (nodeEl as HTMLLinkElement).rel;
+          if (rel && rel.toLowerCase().split(/\s+/).includes('stylesheet')) {
             needReinject = true;
           }
-        });
-        if (needReinject) {
-          resetThemeStyleInjection();
         }
-      }
+      });
+    }
+    if (needReinject) {
+      resetThemeStyleInjection();
     }
   });
-
-  observer.observe(headEl, { childList: true });
+  styleInjectionObserver.observe(headEl, { childList: true });
 };
 
 /**
@@ -100,15 +231,15 @@ export const autoStyleInjection = () => {
  */
 export const injectThemeStyle = (option?: ThemeOption) => {
   if (option) {
-    Object.assign(currentThemeOption, option);
+    assignDefinedOption(currentThemeOption, option);
   }
   // clear theme list
   currentThemeList.length = 0;
   // set current theme list
-  currentThemeList.push(...currentThemeOption.themeList);
+  currentThemeList.push(...(currentThemeOption.themeList ?? []));
 
-  const styleEl = document.head.querySelector(`#${currentThemeOption.styleTagId}`) as HTMLElement;
-  styleEl.innerText = generateThemeStyles(currentThemeOption);
+  const styleEl = getThemeStyleElement();
+  styleEl.textContent = generateThemeStyles(currentThemeOption);
   if (currentThemeOption && typeof currentThemeOption.onStylesSet === 'function') {
     currentThemeOption.onStylesSet();
   }
@@ -132,55 +263,53 @@ export const updateThemeColor = (
   injectThemeStyle();
 };
 
-/**
- * 根据传入的主题序号切换主题
- * @param themeIndex {number} 主题列表中的序号
- * @returns void
- */
-export const setThemeClassByIndex = (themeIndex: number, targetEl?: HTMLElement) => {
-  // set theme class name on "html" tag
-  if (themeIndex > currentThemeList.length - 1) return;
-
-  const targetThemeName = currentThemeList[themeIndex].name;
-
-  if (targetEl) {
-    currentThemeList.forEach((theme) => {
-      // delete previous theme classes
-      if (targetEl.classList.contains(theme.name) && theme.name !== targetThemeName) {
-        targetEl.classList.remove(theme.name);
-      }
-    });
-    currentThemeOption.currentThemeIndex = themeIndex;
-    // add target theme class to html tag
-    if (!targetEl.classList.contains(targetThemeName)) {
-      targetEl.classList.add(targetThemeName);
+const applyThemeClass = (themeName: string, targetEl: HTMLElement) => {
+  const classNames = new Set(currentThemeList.map((theme) => theme.name));
+  if (currentThemeOption.currentThemeName) {
+    classNames.add(currentThemeOption.currentThemeName);
+  }
+  classNames.forEach((name) => {
+    // delete previous theme classes, including a theme removed from the list
+    if (name !== themeName && targetEl.classList.contains(name)) {
+      targetEl.classList.remove(name);
     }
-  } else {
-    if (Array.isArray(currentThemeOption.targetEl)) {
-      currentThemeOption.targetEl.forEach((el) => {
-        setThemeClassByIndex(themeIndex, el);
-      });
-    } else if (currentThemeOption.targetEl) {
-      setThemeClassByIndex(themeIndex, currentThemeOption.targetEl);
-    } else {
-      setThemeClassByIndex(themeIndex, document.getElementsByTagName('html')[0]);
-    }
+  });
+  // add target theme class to target element
+  if (!targetEl.classList.contains(themeName)) {
+    targetEl.classList.add(themeName);
   }
 };
 
 /**
  * 根据传入的主题名称切换主题
  * @param themeName {string} 主题名称
+ * @param targetEl {HTMLElement} 可选，指定目标元素，默认使用ThemeOption.targetEl或html
  * @returns boolean 设置成功返回true，否则返回false
  */
 export const setThemeClassByName = (themeName: string, targetEl?: HTMLElement) => {
-  const index = currentThemeList.findIndex((theme) => theme.name === themeName);
-  if (index !== -1) {
-    setThemeClassByIndex(index, targetEl);
-    return true;
-  } else {
-    return false;
-  }
+  const themeIndex = currentThemeList.findIndex((theme) => theme.name === themeName);
+  if (themeIndex === -1) return false;
+
+  const targets = targetEl ? [targetEl] : resolveTargetElements(currentThemeOption);
+  targets.forEach((el) => applyThemeClass(themeName, el));
+
+  currentThemeOption.currentThemeName = themeName;
+  currentThemeOption.currentThemeIndex = themeIndex;
+  persistThemeName(themeName, currentThemeOption);
+  return true;
+};
+
+/**
+ * 根据传入的主题序号切换主题（兼容旧API，持久化仍按名称进行）
+ * @deprecated 请使用 setThemeClassByName
+ * @param themeIndex {number} 主题列表中的序号
+ * @returns void
+ */
+export const setThemeClassByIndex = (themeIndex: number, targetEl?: HTMLElement) => {
+  if (!Number.isInteger(themeIndex) || themeIndex < 0 || themeIndex >= currentThemeList.length) return;
+  const themeName = currentThemeList[themeIndex]?.name;
+  if (!themeName) return;
+  setThemeClassByName(themeName, targetEl);
 };
 
 /**
@@ -189,20 +318,17 @@ export const setThemeClassByName = (themeName: string, targetEl?: HTMLElement) =
  * @param {HTMLElement} targetEl 目标dom元素，通常不传默认为html元素，即给整个页面切换模式
  */
 export const toggleDayNightMode = (mode: DayNightModeEnum, targetEl?: HTMLElement) => {
-  if (targetEl) {
-    if (mode === DayNightModeEnum.dark && !targetEl.classList.contains(DayNightModeEnum.dark)) {
-      targetEl.classList.add(DayNightModeEnum.dark);
-    } else if (mode === DayNightModeEnum.light && targetEl.classList.contains(DayNightModeEnum.dark)) {
-      targetEl.classList.remove(DayNightModeEnum.dark);
+  const applyMode = (el: HTMLElement) => {
+    if (mode === DayNightModeEnum.dark && !el.classList.contains(DayNightModeEnum.dark)) {
+      el.classList.add(DayNightModeEnum.dark);
+    } else if (mode === DayNightModeEnum.light && el.classList.contains(DayNightModeEnum.dark)) {
+      el.classList.remove(DayNightModeEnum.dark);
     }
-  } else if (Array.isArray(currentThemeOption.targetEl)) {
-    currentThemeOption.targetEl.forEach((el) => {
-      toggleDayNightMode(mode, el);
-    });
-  } else if (currentThemeOption.targetEl) {
-    toggleDayNightMode(mode, currentThemeOption.targetEl);
+  };
+
+  if (targetEl) {
+    applyMode(targetEl);
   } else {
-    // 如果不指定targetEl，则默认在html标签上设置样式class
-    toggleDayNightMode(mode, document.getElementsByTagName('html')[0]);
+    resolveTargetElements(currentThemeOption).forEach(applyMode);
   }
 };

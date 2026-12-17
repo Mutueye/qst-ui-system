@@ -9,7 +9,7 @@
     "moduleResolution": "bundler",
     "rootDir": "./src",
     "declaration": true,
-    "declarationDir": "."
+    "declarationDir": "./dist"
   },
   "include": ["src/**/*"],
   "exclude": ["dist"]

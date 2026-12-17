@@ -63,7 +63,22 @@ export const cssVarCodex = {
   [ThemeCategory.ComponentSize]: ['mini', 'small', 'DEFAULT', 'large'] as const,
 };
 
-export type ThemeConfig = { [K in ThemeCategory]: Partial<Record<(typeof cssVarCodex)[K][number], string>> };
+export type ThemeTokenConfig<K extends ThemeCategory> = Partial<Record<(typeof cssVarCodex)[K][number], string>>;
+
+export type ThemeConfig = { [K in ThemeCategory]: ThemeTokenConfig<K> };
+
+export type ThemeConfigInput = Partial<{ [K in ThemeCategory]: ThemeTokenConfig<K> }>;
+
+export interface DefineThemeOptions {
+  /** 主题名称，用于 class 名与持久化 */
+  name: string;
+  /** light/dark 共用 token，覆盖默认值并作用于两种模式 */
+  base?: ThemeConfigInput;
+  /** light 模式差异 token */
+  light?: ThemeConfigInput;
+  /** dark 模式差异 token */
+  dark?: ThemeConfigInput;
+}
 
 export interface UITheme {
   name: string;
@@ -87,14 +102,26 @@ export interface ThemeOption {
   cssReset?: boolean;
   /** 需要适配的组件库(进行样式覆盖/主题定制)  */
   uiLibs?: UILib | UILib[];
-  /** 初始主题序号, 默认为主题列表中第一个主题 */
+  /** 初始主题名称；有效持久化名称优先于该字段 */
+  initialThemeName?: string;
+  /** 当前主题名称，由主题切换函数同步更新 */
+  currentThemeName?: string;
+  /** @deprecated 请使用 initialThemeName；仅为兼容旧调用保留 */
   initialThemeIndex?: number;
-  /** 当前主题序号 */
+  /** @deprecated 请使用 currentThemeName；仅为兼容旧调用保留 */
   currentThemeIndex?: number;
-  /** 注入<head>内的样式id，默认qst_theme */
+  /** 注入<head>内的样式id，默认qst_theme_styles */
   styleTagId?: string;
-  /** 开启自动重置样式注入功能：监控<head>中的样式顺序，如果新增样式标签，自动将主题样式重置到最底部，保证主题样式的覆盖作用，默认true */
+  /** 开启自动重置样式注入功能：启用后监听新增的<style>/<link rel="stylesheet">，自动把主题样式重置到<head>末尾；默认在cssLayer启用时关闭，cssLayer:false时默认开启 */
   autoResetStyleInjection?: boolean;
   /** 添加主题样式class的目标元素，不传则默认添加主题类名到html标签上 */
   targetEl?: HTMLElement | HTMLElement[] | null;
+  /** 主题样式输出的 CSS layer 名称，默认qst-ui-system；设为false关闭分层 */
+  cssLayer?: string | false;
+  /** 是否将当前主题名称持久化到存储，默认true */
+  persistTheme?: boolean;
+  /** 主题名称持久化使用的存储key，默认qst-ui-system:theme */
+  themeStorageKey?: string;
+  /** 自定义主题名称持久化存储，默认window.localStorage */
+  themeStorage?: Storage;
 }

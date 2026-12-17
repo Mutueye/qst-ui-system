@@ -8,9 +8,11 @@
   import { useThemeStore } from './store/theme';
 
   const themeStore = useThemeStore();
-  const { currentThemeIndex } = storeToRefs(themeStore);
+  const { currentThemeName } = storeToRefs(themeStore);
 
   onMounted(() => {
-    themeStore.setCurrentThemeIndex(currentThemeIndex.value);
+    if (currentThemeName.value) {
+      themeStore.setCurrentThemeName(currentThemeName.value);
+    }
   });
 </script>

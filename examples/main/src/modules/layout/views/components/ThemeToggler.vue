@@ -1,13 +1,13 @@
 <template>
   <div class="flex flex-row items-center">
     <button
-      v-for="(theme, index) in themeList"
+      v-for="theme in themeList"
       :key="'primary' + theme.name"
       class="theme-btn mr-spacing color-white"
       :style="{ backgroundColor: theme.config[dayNightMode].color.primary }"
-      @click="themeStore.setCurrentThemeIndex(index)">
+      @click="themeStore.setCurrentThemeName(theme.name)">
       <i
-        v-if="currentThemeIndex === index"
+        v-if="currentThemeName === theme.name"
         inline-block
         align-middle
         text-size-large
@@ -30,7 +30,7 @@
   import { useThemeStore } from '@/store/theme';
 
   const themeStore = useThemeStore();
-  const { themeList, currentThemeIndex } = storeToRefs(themeStore);
+  const { themeList, currentThemeName } = storeToRefs(themeStore);
   const { toggleDayNight, dayNightMode } = useToggleDayNight();
 </script>
 

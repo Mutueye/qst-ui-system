@@ -1,4 +1,4 @@
-import { generateUnocssTheme } from '@itshixun/qst-ui-system';
+import { generateUnocssTheme } from '@itshixun/qst-ui-system/unocss';
 import { Theme } from 'unocss/preset-mini';
 
 // 使用merge导致vscode假死

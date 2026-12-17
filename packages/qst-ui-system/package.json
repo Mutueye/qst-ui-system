@@ -1,6 +1,6 @@
 {
   "name": "@itshixun/qst-ui-system",
-  "version": "0.3.15",
+  "version": "0.4.0",
   "description": "qst ui system",
   "author": "mutueye <mutuyueniao@gmail.com>",
   "license": "MIT",
@@ -9,10 +9,27 @@
     "url": "https://github.com/Mutueye/qst-ui-system"
   },
   "main": "dist/index.common.js",
-  "module": "dist/index.es.js",
+  "module": "dist/index.es.mjs",
   "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.es.mjs",
+      "require": "./dist/index.common.js",
+      "default": "./dist/index.es.mjs"
+    },
+    "./unocss": {
+      "types": "./dist/unocss.d.ts",
+      "import": "./dist/unocss.es.mjs",
+      "require": "./dist/unocss.common.js",
+      "default": "./dist/unocss.es.mjs"
+    },
+    "./package.json": "./package.json"
+  },
   "files": [
-    "dist"
+    "dist",
+    "README.md",
+    "CHANGELOG.md"
   ],
   "keywords": [
     "qst",
@@ -75,5 +92,6 @@
   },
   "lint-staged": {
     "*.{vue,js,ts,jsx,tsx,md,json}": "eslint --fix"
-  }
+  },
+  "sideEffects": false
 }

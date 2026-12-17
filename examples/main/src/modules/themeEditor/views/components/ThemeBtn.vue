@@ -9,9 +9,7 @@
           :class="index > 0 && !selected ? '-ml-17px' : ''"
           :style="{ backgroundColor: mainColor, zIndex: mainColorList.length - index }" />
       </div>
-      <div
-        v-if="!selected"
-        class="text-size-extra-small font-semibold truncate flex-1 ml-spacing-xxs">
+      <div v-if="!selected" class="text-size-extra-small font-semibold truncate flex-1 ml-spacing-xxs">
         {{ themeName }}
       </div>
     </div>
@@ -25,7 +23,7 @@
   import { DayNightModeEnum } from '@itshixun/qst-ui-system';
 
   const themeStore = useThemeStore();
-  const { themeList, currentThemeIndex } = storeToRefs(themeStore);
+  const { themeList, currentThemeName } = storeToRefs(themeStore);
 
   const props = defineProps<{ themeIndex: number }>();
   const { themeIndex } = toRefs(props);
@@ -34,7 +32,9 @@
 
   const clickThemeBtn = () => {
     emit('changeTheme');
-    themeStore.setCurrentThemeIndex(themeIndex.value);
+    if (themeData.value?.name) {
+      themeStore.setCurrentThemeName(themeData.value.name);
+    }
   };
 
   // 主题配置
@@ -58,7 +58,7 @@
   });
   // 主题名称
   const themeName = computed(() => {
-    if (themeData.value.name) {
+    if (themeData.value?.name) {
       return themeData.value.name;
     } else {
       return `THEME${themeIndex.value > 10 ? themeIndex.value + 1 : '0' + (themeIndex.value + 1)}`;
@@ -66,7 +66,7 @@
   });
   // 是否被选中
   const selected = computed(() => {
-    return currentThemeIndex.value === themeIndex.value;
+    return currentThemeName.value === themeData.value?.name;
   });
 </script>
 

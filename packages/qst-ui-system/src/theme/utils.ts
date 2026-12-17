@@ -3,6 +3,11 @@ import normalizeStyles from '../styles/css/normalize.css';
 import overrideElementPlusStyles from '../styles/css/override_element_plus.css';
 import { DayNightModeEnum, ThemeCategory, MixModeEnum, ThemeConfig, ThemeOption } from './types';
 
+/** 默认 CSS layer 名称 */
+export const DEFAULT_CSS_LAYER = 'qst-ui-system';
+
+const stripCssCharset = (css: string) => css.replace(/@charset\s+["'][^"']+["'];\s*/gi, '');
+
 /** 传入任何颜色，比如'#ff00ff' 或者'rgba(0, 0, 0, 1)' 等，返回rgb字符串：.eg: '255, 255, 255' */
 export const toRgb = (color: string) => {
   const rgba = toRgba(color);
@@ -77,18 +82,21 @@ export const generateCssVarList = ({
 
 /** 生成初始化样式&组件库(比如element-plus）的全局覆盖样式 */
 export const generateResetStyles = (option: ThemeOption) => {
-  const { namespace, cssReset, uiLibs } = option;
+  const namespace = option.namespace ?? '--el';
+  const cssReset = option.cssReset ?? true;
+  const uiLibs = option.uiLibs ?? 'element-plus';
+  const themeList = option.themeList ?? [];
 
   const uiLibsList = typeof uiLibs === 'string' ? [uiLibs] : uiLibs;
 
-  let styleStr = `${cssReset ? normalizeStyles : ''}`;
+  let styleStr = `${cssReset ? stripCssCharset(normalizeStyles) : ''}`;
   if (uiLibsList.includes('element-plus')) {
-    styleStr += overrideElementPlusStyles.replace('--el', namespace);
+    styleStr += stripCssCharset(overrideElementPlusStyles).split('--el').join(namespace);
   } else {
     // TODO 更多UI组件库的定制样式
   }
 
-  const themeNameList = option.themeList.map((theme) => theme.name);
+  const themeNameList = themeList.map((theme) => theme.name);
 
   styleStr = styleStr.replace('.theme-name-placeholder.dark', themeNameList.map((name) => `.${name}.dark`).join(','));
   styleStr = styleStr.replace('.dark .theme-name-placeholder', themeNameList.map((name) => `.dark .${name}`).join(','));
@@ -102,8 +110,9 @@ export const generateBaseStyles = (namespace: string, themeName: string) => {
 };
 
 export const generateThemeStyles = (option: ThemeOption) => {
+  const namespace = option.namespace ?? '--el';
+  const themeList = option.themeList ?? [];
   let styleStr = '';
-  const { namespace, themeList } = option;
   themeList.forEach((theme) => {
     Object.keys(DayNightModeEnum).forEach((mode) => {
       const themeStyleStr = generateCssVarList({
@@ -119,5 +128,11 @@ export const generateThemeStyles = (option: ThemeOption) => {
       styleStr += generateBaseStyles(namespace, theme.name);
     });
   });
-  return `${generateResetStyles(option)} ${styleStr}`;
+
+  const rawStyles = `${generateResetStyles(option)} ${styleStr}`;
+  const cssLayer = option.cssLayer === undefined ? DEFAULT_CSS_LAYER : option.cssLayer;
+  if (cssLayer) {
+    return `@layer element-plus, ${cssLayer};\n@layer ${cssLayer} {\n${rawStyles}\n}`;
+  }
+  return rawStyles;
 };

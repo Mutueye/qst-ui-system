@@ -5,10 +5,8 @@ import App from '@/App.vue';
 import { router } from '@/router/index';
 import pinia from './store';
 
-// element-plus styles
-import 'element-plus/dist/index.css';
-// element-plus darkmode css variables
-import 'element-plus/theme-chalk/dark/css-vars.css';
+// element-plus styles (imported into the element-plus CSS layer)
+import '@/styles/vendor.css';
 // unocss styles
 import 'uno.css';
 // project global styles

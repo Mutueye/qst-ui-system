@@ -3,45 +3,41 @@ import type { UITheme } from '@itshixun/qst-ui-system';
 import { setThemeVariables } from '@/utils/theme/themeManager';
 import {
   defaultThemeList,
-  setThemeClassByIndex,
+  setThemeClassByName,
   currentThemeList,
-  // generateThemeStyles,
+  currentThemeOption,
   initQstTheme,
-  // currentThemeOption,
 } from '@itshixun/qst-ui-system';
 import { ElMessageBox } from 'element-plus';
 import { cloneDeep } from 'lodash-es';
 
 interface ThemeState {
   themeList: UITheme[];
-  currentThemeIndex: number;
+  currentThemeName: string;
 }
 
 const LSThemeKey = 'qst-theme';
 
 export const useThemeStore = defineStore('persist', {
   state: (): ThemeState => {
-    const storedThemeData = localStorage.getItem(LSThemeKey);
-    // 使用下面的log查看qst-ui-system生成的样式
-    // console.log('themStyles::::1', generateThemeStyles(currentThemeOption));
     const targetEl = document.getElementById('app');
+    let storedThemeList: UITheme[] | undefined;
+    const storedThemeData = localStorage.getItem(LSThemeKey);
     if (storedThemeData) {
-      const themeData: ThemeState = JSON.parse(storedThemeData);
-      if (themeData && themeData.themeList && themeData.themeList.length > 0) {
-        initQstTheme({
-          themeList: themeData.themeList,
-          targetEl,
-        });
-      } else {
-        initQstTheme({ targetEl });
+      try {
+        const themeData = JSON.parse(storedThemeData) as Partial<ThemeState>;
+        if (Array.isArray(themeData.themeList) && themeData.themeList.length > 0) {
+          storedThemeList = themeData.themeList;
+        }
+      } catch {
+        storedThemeList = undefined;
       }
-    } else {
-      initQstTheme({ targetEl });
     }
+    initQstTheme({ themeList: storedThemeList, targetEl });
 
     return {
       themeList: cloneDeep(currentThemeList),
-      currentThemeIndex: 0,
+      currentThemeName: currentThemeOption.currentThemeName ?? currentThemeList[0]?.name ?? '',
     };
   },
   persist: {
@@ -56,25 +52,22 @@ export const useThemeStore = defineStore('persist', {
   getters: {
     // 当前主题
     currentThemeData: (state) => {
-      let themeData: UITheme = currentThemeList[0];
-      if (state.themeList && state.themeList[state.currentThemeIndex]) {
-        themeData = state.themeList[state.currentThemeIndex];
-      }
-      return themeData;
+      return state.themeList.find((theme) => theme.name === state.currentThemeName) ?? currentThemeList[0];
     },
   },
   actions: {
     setThemeList(themes: UITheme[], toggle?: boolean) {
       this.themeList = themes;
       setThemeVariables(themes);
-      if (toggle) {
-        this.setCurrentThemeIndex(themes.length - 1);
+      const nextThemeName = toggle
+        ? themes[themes.length - 1]?.name
+        : (themes.find((theme) => theme.name === this.currentThemeName)?.name ?? themes[0]?.name);
+      if (nextThemeName) {
+        this.setCurrentThemeName(nextThemeName);
       }
     },
     deleteThemeByIndex(themeIndex: number) {
-      const themeName = this.themeList[themeIndex].name
-        ? this.themeList[themeIndex].name
-        : `THEME${themeIndex}`;
+      const themeName = this.themeList[themeIndex]?.name ? this.themeList[themeIndex].name : `THEME${themeIndex}`;
       ElMessageBox.confirm(`确定要删除主题：${themeName}？`, '提示', {
         confirmButtonText: '确定',
         cancelButtonClass: '取消',
@@ -82,26 +75,27 @@ export const useThemeStore = defineStore('persist', {
       })
         .then(() => {
           if (themeIndex > 0 && themeIndex < this.themeList.length) {
-            if (themeIndex === this.currentThemeIndex) {
-              this.setCurrentThemeIndex(0);
-            } else if (themeIndex < this.currentThemeIndex) {
-              this.setCurrentThemeIndex(this.currentThemeIndex - 1);
-            }
             this.themeList.splice(themeIndex, 1);
             setThemeVariables(this.themeList);
+            const nextThemeName =
+              this.themeList.find((theme) => theme.name === this.currentThemeName)?.name ?? this.themeList[0]?.name;
+            if (nextThemeName) {
+              this.setCurrentThemeName(nextThemeName);
+            }
           }
         })
         .catch(() => null);
     },
     resetThemeList() {
       this.setThemeList(cloneDeep(defaultThemeList));
-      this.setCurrentThemeIndex(0);
+      const firstThemeName = this.themeList[0]?.name;
+      if (firstThemeName) {
+        this.setCurrentThemeName(firstThemeName);
+      }
     },
     resetTheme(themeIndex: number) {
       if (themeIndex < 3) {
-        const themeName = this.themeList[themeIndex].name
-          ? this.themeList[themeIndex].name
-          : `THEME${themeIndex}`;
+        const themeName = this.themeList[themeIndex].name ? this.themeList[themeIndex].name : `THEME${themeIndex}`;
         ElMessageBox.confirm(`确定要重置主题：${themeName}到初始状态？`, '提示', {
           confirmButtonText: '确定',
           cancelButtonClass: '取消',
@@ -114,25 +108,10 @@ export const useThemeStore = defineStore('persist', {
           .catch(() => null);
       }
     },
-    setCurrentThemeIndex(themeIndex: number) {
-      // set theme class name on "html" tag
-      setThemeClassByIndex(themeIndex);
-      this.currentThemeIndex = themeIndex;
+    setCurrentThemeName(themeName: string) {
+      if (setThemeClassByName(themeName)) {
+        this.currentThemeName = themeName;
+      }
     },
-    // setCurrentThemeIndex(themeIndex: number) {
-    //   // set theme class name on "html" tag
-    //   const htmlEl = document.getElementsByTagName('html')[0];
-    //   const themeName = `theme${themeIndex}`;
-    //   this.themeList.forEach((_, index) => {
-    //     const name = `theme${index}`;
-    //     if (htmlEl.classList.contains(name) && name !== themeName) {
-    //       htmlEl.classList.remove(name);
-    //     }
-    //   });
-    //   if (!htmlEl.classList.contains(themeName)) {
-    //     htmlEl.classList.add(themeName);
-    //   }
-    //   this.currentThemeIndex = themeIndex;
-    // },
   },
 });

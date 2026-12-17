@@ -1,68 +1,74 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 const path = require('path');
-// const glob = require('glob');
 const terser = require('@rollup/plugin-terser');
 const typescript = require('@rollup/plugin-typescript');
 const css = require('rollup-plugin-import-css');
 const pkg = require('./package.json');
-// const copy = require('rollup-plugin-copy');
 
 const banner = `/**
- * qst-ui-system v${pkg.version}
+ * ${pkg.name} v${pkg.version}
  * Copyright ${new Date().getFullYear()} Mutueye. Licensed under MIT
  */
 `;
 
 const resolve = (_path) => path.resolve(__dirname, _path);
+const distDir = resolve('dist');
 
-const outputList = [
-  // {
-  //   file: resolve('dist/index.min.js'),
-  //   format: 'umd',
-  //   name: 'qst-ui-system',
-  //   banner,
-  //   min: true,
-  //   sourcemap: false,
-  // },
+const output = [
   {
-    file: pkg.main,
+    dir: distDir,
     format: 'cjs',
+    entryFileNames: '[name].common.js',
+    chunkFileNames: 'chunks/[name]-[hash].common.js',
     banner,
-    min: true,
-    sourcemap: false,
-  },
-  {
-    file: pkg.module,
-    format: 'es',
-    banner,
-    min: true,
-    sourcemap: false,
-  },
-];
-
-module.exports = outputList.map((outputData) => {
-  const output = {
-    file: outputData.file,
-    format: outputData.format,
-    banner: outputData.banner,
+    sourcemap: true,
     globals: {
       color2k: 'color2k',
     },
-    sourcemap: outputData.sourcemap,
-  };
-  if (outputData.name) output.name = outputData.name;
+  },
+  {
+    dir: distDir,
+    format: 'es',
+    entryFileNames: '[name].es.mjs',
+    chunkFileNames: 'chunks/[name]-[hash].es.mjs',
+    banner,
+    sourcemap: true,
+    globals: {
+      color2k: 'color2k',
+    },
+  },
+  {
+    dir: distDir,
+    format: 'cjs',
+    entryFileNames: '[name].common.min.js',
+    chunkFileNames: 'chunks/[name]-[hash].common.min.js',
+    banner,
+    sourcemap: true,
+    globals: {
+      color2k: 'color2k',
+    },
+    plugins: [terser()],
+  },
+  {
+    dir: distDir,
+    format: 'es',
+    entryFileNames: '[name].es.min.mjs',
+    chunkFileNames: 'chunks/[name]-[hash].es.min.mjs',
+    banner,
+    sourcemap: true,
+    globals: {
+      color2k: 'color2k',
+    },
+    plugins: [terser()],
+  },
+];
 
-  return {
-    external: ['color2k'],
-    input: resolve('src/index.ts'),
-    output,
-    plugins: [
-      typescript({ tsconfig: './tsconfig.json' }),
-      css({ minify: true }),
-      // copy({
-      //   targets: [{ src: 'src/styles/element-theme.scss', dest: 'dist' }],
-      // }),
-      outputData.min ? terser() : null,
-    ],
-  };
-});
+module.exports = {
+  external: ['color2k'],
+  input: {
+    index: resolve('src/index.ts'),
+    unocss: resolve('src/unocss.ts'),
+  },
+  output,
+  plugins: [typescript({ tsconfig: './tsconfig.json' }), css({ minify: true })],
+};
