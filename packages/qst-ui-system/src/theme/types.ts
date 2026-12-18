@@ -95,11 +95,11 @@ export type ThemeStyleMode = 'runtime' | 'static';
 
 /** 拆分后的主题 CSS 产物 */
 export interface ThemeCssParts {
-  /** normalize 与组件库覆盖样式 */
+  /** normalize 与组件库覆盖样式（未分层） */
   base: string;
   /** 各主题 light/dark 变量块与基础规则 */
   variables: string;
-  /** 按 cssLayer 包装后的完整主题 CSS */
+  /** 按 cssLayer 包装后的完整主题 CSS；normalize 位于最低优先级独立层 */
   css: string;
 }
 
@@ -129,7 +129,7 @@ export interface ThemeOption {
   autoResetStyleInjection?: boolean;
   /** 添加主题样式class的目标元素，不传则默认添加主题类名到html标签上 */
   targetEl?: HTMLElement | HTMLElement[] | null;
-  /** 主题样式输出的 CSS layer 名称，默认qst-ui-system；设为false关闭分层 */
+  /** 主题样式输出的 CSS layer 名称，默认qst-ui-system；normalize 独立使用 qst-ui-normalize；设为false关闭分层 */
   cssLayer?: string | false;
   /** 主题样式注入模式，默认runtime；static 时初始化不注入全量样式，动态更新只注入主题变量 */
   styleMode?: ThemeStyleMode;

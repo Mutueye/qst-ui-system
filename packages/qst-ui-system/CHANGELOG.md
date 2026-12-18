@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.4.2 - 2026-12-18
+
+### Changed
+
+- normalize/reset 样式拆分到最低优先级的独立 `qst-ui-normalize` 层，Element Plus 覆盖与主题变量保留在 `qst-ui-system` 层，避免 normalize 覆盖 Element Plus 等组件库样式。
+- 默认层顺序更新为 `@layer qst-ui-normalize, element-plus, qst-ui-system;`；宿主需在最早的层顺序声明中前置 `qst-ui-normalize`，README 已补充接入与迁移说明。
+- 恢复提交 `0a51dfc` 从 normalize 中删除的通用元素重置选择器（如 `body div`、`span`、`object` 等），并统一置于最低优先级 `qst-ui-normalize` 层。
+
+## 0.4.1 - 2026-12-18
 
 ### Added
 

@@ -2,9 +2,11 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import postcss, { type AtRule } from 'postcss';
 import { createGenerator, presetUno } from 'unocss';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  DEFAULT_NORMALIZE_CSS_LAYER,
   DayNightModeEnum,
   THEME_BASE_CLASS,
   currentThemeOption,
@@ -31,6 +33,21 @@ import type { UITheme } from '@itshixun/qst-ui-system';
 const cloneThemeList = (): UITheme[] => JSON.parse(JSON.stringify(defaultThemeList)) as UITheme[];
 const cliPath = resolve(process.cwd(), '../../packages/qst-ui-system/bin/qst-ui-theme.mjs');
 
+const parseLayeredCss = (css: string) => {
+  const root = postcss.parse(css);
+  const layerStatements: AtRule[] = [];
+  const layerBlocks = new Map<string, AtRule>();
+  root.each((node) => {
+    if (node.type !== 'atrule' || node.name !== 'layer') return;
+    if (node.nodes) {
+      layerBlocks.set(node.params, node);
+    } else {
+      layerStatements.push(node);
+    }
+  });
+  return { layerStatements, layerBlocks };
+};
+
 describe('static theme css support', () => {
   beforeEach(() => {
     localStorage.clear();
@@ -39,7 +56,7 @@ describe('static theme css support', () => {
     document.documentElement.className = '';
   });
 
-  it('splits base and variables css, keeps layer wrapping, and adds the generic selector', () => {
+  it('splits normalize into the lowest layer and keeps overrides and variables in the theme layer', () => {
     const option = {
       themeList: cloneThemeList(),
       cssReset: true,
@@ -48,19 +65,164 @@ describe('static theme css support', () => {
       uiLibs: 'element-plus' as const,
     };
     const parts = generateThemeCss(option);
+    const { layerStatements, layerBlocks } = parseLayeredCss(parts.css);
 
-    expect(parts.css).toContain('@layer element-plus, qst-ui-system;');
-    expect(parts.css).toContain('@layer qst-ui-system {');
-    expect(parts.css).toContain(parts.base);
-    expect(parts.css).toContain(parts.variables);
+    expect(layerStatements.map((rule) => rule.params)).toEqual([
+      'qst-ui-normalize, element-plus, qst-ui-system',
+    ]);
+    expect(layerBlocks.has('qst-ui-normalize')).toBe(true);
+    expect(layerBlocks.has('qst-ui-system')).toBe(true);
+    expect(layerBlocks.has('element-plus')).toBe(false);
+
+    const normalizeCss = layerBlocks.get('qst-ui-normalize')?.toString() ?? '';
+    const themeCss = layerBlocks.get('qst-ui-system')?.toString() ?? '';
+    expect(normalizeCss).toContain('box-sizing:inherit');
+    expect(normalizeCss).toContain('.clearfix::after');
+    expect(normalizeCss).not.toContain('.el-button');
+    expect(themeCss).toContain('.el-button');
+    expect(themeCss).not.toContain('.clearfix::after');
+    expect(themeCss).toContain('--el-color-primary');
+    expect(themeCss).toContain('.qst-theme');
+    expect(themeCss).toContain('.qst-theme.dark');
+    expect(themeCss).not.toContain('.theme-name-placeholder');
+    expect(parts.css).not.toContain('@layer element-plus, qst-ui-system;');
+
+    expect(parts.base).toContain('box-sizing:inherit');
     expect(parts.base).toContain('.qst-theme');
-    expect(parts.base).toContain('.qst-theme.dark');
     expect(parts.base).not.toContain('.theme-name-placeholder');
     expect(parts.variables.match(/\.athena \{ font-size:/g)).toHaveLength(1);
     expect(generateThemeStyles(option)).toBe(parts.css);
-    expect(wrapThemeStyles('raw', false)).toBe('raw');
     expect(generateThemeVariableStyles(option)).toBe(parts.variables);
     expect(generateResetStyles(option)).toBe(parts.base);
+
+    expect(wrapThemeStyles('raw', false)).toBe('raw');
+    expect(wrapThemeStyles('raw', 'custom')).toBe(
+      '@layer element-plus, custom;\n@layer custom {\nraw\n}',
+    );
+    expect(wrapThemeStyles('raw', 'custom', 'normalize')).toBe(
+      '@layer qst-ui-normalize, element-plus, custom;\n@layer qst-ui-normalize {\nnormalize\n}\n@layer custom {\nraw\n}',
+    );
+  });
+
+  it('restores the selectors removed from normalize in 0a51dfc inside the normalize layer', () => {
+    const parts = generateThemeCss({
+      themeList: cloneThemeList(),
+      cssReset: true,
+      cssLayer: 'qst-ui-system',
+      namespace: '--el',
+      uiLibs: 'element-plus' as const,
+    });
+    const { layerBlocks } = parseLayeredCss(parts.css);
+    const normalizeRule = layerBlocks
+      .get('qst-ui-normalize')
+      ?.nodes?.find((node) => node.type === 'rule');
+
+    expect(normalizeRule?.selectors).toEqual([
+      'html',
+      'body',
+      'body div',
+      'span',
+      'object',
+      'iframe',
+      'abbr',
+      'address',
+      'cite',
+      'code',
+      'del',
+      'dfn',
+      'em',
+      'img',
+      'ins',
+      'kbd',
+      'q',
+      'samp',
+      'small',
+      'strong',
+      'var',
+      'b',
+      'i',
+      'fieldset',
+      'form',
+      'label',
+      'legend',
+      'table',
+      'caption',
+      'tbody',
+      'tfoot',
+      'thead',
+      'tr',
+      'th',
+      'td',
+      'article',
+      'aside',
+      'figure',
+      'footer',
+      'header',
+      'menu',
+      'nav',
+      'section',
+      'time',
+      'mark',
+      'audio',
+      'video',
+      'details',
+      'summary',
+    ]);
+    expect(layerBlocks.get('qst-ui-system')?.toString()).not.toContain('body div');
+    expect(parts.base).toContain('body div');
+  });
+
+  it('supports custom theme layers, cssReset false, and cssLayer false', () => {
+    const baseOption = {
+      themeList: cloneThemeList(),
+      namespace: '--el',
+      uiLibs: 'element-plus' as const,
+    };
+
+    const custom = generateThemeCss({ ...baseOption, cssLayer: 'host-theme' });
+    expect(custom.css).toContain('@layer qst-ui-normalize, element-plus, host-theme;');
+    expect(custom.css).toContain('@layer host-theme {');
+    expect(custom.css).not.toContain('@layer qst-ui-system');
+
+    const noReset = generateThemeCss({ ...baseOption, cssReset: false });
+    expect(noReset.css).toContain('@layer element-plus, qst-ui-system;');
+    expect(noReset.css).not.toContain('@layer qst-ui-normalize');
+    expect(noReset.css).not.toContain('.clearfix::after');
+    expect(noReset.css).toContain('.el-button');
+
+    const unlayered = generateThemeCss({ ...baseOption, cssLayer: false });
+    expect(unlayered.css).not.toContain('@layer');
+    expect(unlayered.css).toContain('.clearfix::after');
+    expect(unlayered.css).toContain('.el-button');
+    expect(unlayered.css).toContain('--el-color-primary');
+    expect(DEFAULT_NORMALIZE_CSS_LAYER).toBe('qst-ui-normalize');
+  });
+
+  it('injects normalize in the lowest layer during default runtime mode', () => {
+    const fakeStyle = {
+      id: 'qst_theme_styles',
+      dataset: {},
+      nonce: '',
+      textContent: '',
+      setAttribute: () => {},
+      remove: () => {},
+    } as unknown as HTMLStyleElement;
+    const getElementById = vi.spyOn(document, 'getElementById').mockReturnValue(fakeStyle);
+    try {
+      initQstTheme({
+        themeList: cloneThemeList(),
+        persistTheme: false,
+      });
+    } finally {
+      getElementById.mockRestore();
+    }
+
+    expect(fakeStyle.textContent).toContain(
+      '@layer qst-ui-normalize, element-plus, qst-ui-system;',
+    );
+    const { layerBlocks } = parseLayeredCss(fakeStyle.textContent ?? '');
+    expect(layerBlocks.get('qst-ui-normalize')?.toString()).toContain('.clearfix::after');
+    expect(layerBlocks.get('qst-ui-system')?.toString()).toContain('.el-button');
   });
 
   it('preserves a host-owned style element with the default id when starting in static mode', () => {
@@ -172,6 +334,34 @@ describe('static theme css support', () => {
     expect(variableStyle.textContent).toContain('#123456');
   });
 
+  it('does not repeat normalize in static variable-only injection', () => {
+    initQstTheme({
+      themeList: cloneThemeList(),
+      styleMode: 'static',
+      persistTheme: false,
+    });
+
+    const fakeStyle = {
+      id: 'qst_theme_styles',
+      dataset: {},
+      nonce: '',
+      textContent: '',
+      setAttribute: () => {},
+      remove: () => {},
+    } as unknown as HTMLStyleElement;
+    const getElementById = vi.spyOn(document, 'getElementById').mockReturnValue(fakeStyle);
+    try {
+      injectThemeStyle({ themeList: cloneThemeList() });
+    } finally {
+      getElementById.mockRestore();
+    }
+
+    expect(fakeStyle.textContent).toContain('@layer element-plus, qst-ui-system;');
+    expect(fakeStyle.textContent).not.toContain('qst-ui-normalize');
+    expect(fakeStyle.textContent).not.toContain('.el-button');
+    expect(fakeStyle.textContent).toContain('--el-color-primary');
+  });
+
   it('exposes a node-safe generator entry and a virtual css vite plugin', () => {
     const parts = generatorGenerateThemeCss({
       themeList: generatorDefaultThemeList,
@@ -187,6 +377,13 @@ describe('static theme css support', () => {
     const loaded = resolved ? plugin.load?.(resolved) : null;
     expect(loaded).toContain('--el-color-primary');
     expect(loaded).not.toContain('@layer');
+
+    const layeredPlugin = qstUiThemeCss({ themeList: generatorDefaultThemeList });
+    const layeredResolved = layeredPlugin.resolveId?.(QST_UI_THEME_VIRTUAL_MODULE_ID);
+    const layeredLoaded = layeredResolved ? layeredPlugin.load?.(layeredResolved) : null;
+    expect(layeredLoaded).toContain('@layer qst-ui-normalize, element-plus, qst-ui-system;');
+    expect(layeredLoaded).toContain('@layer qst-ui-normalize {');
+    expect(layeredLoaded).toContain('@layer qst-ui-system {');
   });
 
   it('generates static css through the CLI with a host theme config', () => {
@@ -205,6 +402,15 @@ describe('static theme css support', () => {
       const css = readFileSync(outPath, 'utf8');
       expect(css).toContain('--el-color-primary');
       expect(css).not.toContain('@layer');
+
+      const layeredOutPath = join(dir, 'nested', 'theme-layered.css');
+      execFileSync(process.execPath, [cliPath, '--config', configPath, '--out', layeredOutPath], {
+        encoding: 'utf8',
+      });
+      const layeredCss = readFileSync(layeredOutPath, 'utf8');
+      expect(layeredCss).toContain('@layer qst-ui-normalize, element-plus, qst-ui-system;');
+      expect(layeredCss).toContain('@layer qst-ui-normalize {');
+      expect(layeredCss).toContain('@layer qst-ui-system {');
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -218,7 +424,8 @@ describe('static theme css support', () => {
       ],
     });
     const { css } = await uno.generate('text-primary', { preflights: true });
-    expect(css).toContain('@layer element-plus, qst-ui-system;');
+    expect(css).toContain('@layer qst-ui-normalize, element-plus, qst-ui-system;');
+    expect(css).toContain('@layer qst-ui-normalize {');
     expect(css).toContain('color:var(--el-color-primary)');
   });
 

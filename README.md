@@ -52,22 +52,27 @@ initQstTheme({
 
 不传 `themeList` 时使用内置 `defaultThemeList`（athena、uplus、purple）。不传 `targetEl` 时主题 class 默认挂载到 `<html>`。
 
-### 2. Element Plus CSS Layer
+### 2. CSS Layer 与 Element Plus
 
-0.4.0 默认将主题样式输出到 `qst-ui-system` 层，并在样式顶部声明层顺序：
+0.4.2 起，normalize/reset 样式输出到最低优先级的 `qst-ui-normalize` 层，Element Plus 覆盖与主题变量输出到 `qst-ui-system` 层，并在样式顶部声明层顺序：
 
 ```css
-@layer element-plus, qst-ui-system;
+@layer qst-ui-normalize, element-plus, qst-ui-system;
+@layer qst-ui-normalize {
+  /* normalize */
+}
 @layer qst-ui-system {
-  /* normalize + Element Plus 覆盖 + 主题变量 */
+  /* Element Plus 覆盖 + 主题变量 */
 }
 ```
 
-使用 layer 时，请把 Element Plus CSS 放入前置的 `element-plus` 层。Vite 项目可新建 CSS 入口：
+`qst-ui-normalize` 层包含完整 normalize 规则，包括 `body div`、`span`、`object` 等通用元素重置；这些规则不会再进入 `qst-ui-system` 层覆盖组件库样式。
+
+使用 layer 时，请把 Element Plus CSS 放入 `element-plus` 层，并在宿主最早的 `@layer` 顺序声明中把 `qst-ui-normalize` 放在最前。Vite 项目可新建 CSS 入口：
 
 ```css
 /* src/styles/vendor.css */
-@layer element-plus, qst-ui-system;
+@layer qst-ui-normalize, element-plus, qst-ui-system;
 
 @import 'element-plus/dist/index.css' layer(element-plus);
 @import 'element-plus/theme-chalk/dark/css-vars.css' layer(element-plus);
@@ -78,7 +83,13 @@ initQstTheme({
 import '@/styles/vendor.css';
 ```
 
-这样主题层始终晚于 Element Plus 层，懒加载 CSS 以 `<link>` 插入时也不需要依赖 DOM 顺序。
+这样 normalize 层始终早于 Element Plus 与主题层，主题层始终晚于 Element Plus 层，懒加载 CSS 以 `<link>` 插入时也不需要依赖 DOM 顺序。宿主未分层样式天然覆盖所有分层样式；宿主自己的 layer 只要声明在 `qst-ui-normalize` 之后，也可以覆盖 normalize，例如：
+
+```css
+@layer qst-ui-normalize, element-plus, qst-ui-system, app-base, app-components;
+```
+
+注意：CSS layer 顺序由首次出现的声明决定。若宿主先声明了 `element-plus` / `qst-ui-system` 等层、之后再引入本包，`qst-ui-normalize` 会被追加到层顺序末尾，优先级反而高于其他层。升级到 0.4.2 时请同步在最早的层顺序声明中前置 `qst-ui-normalize`。
 
 如果项目暂时不能调整 Element Plus 的导入层级，可关闭分层：
 
@@ -86,7 +97,7 @@ import '@/styles/vendor.css';
 initQstTheme({ cssLayer: false });
 ```
 
-此时 `autoResetStyleInjection` 默认开启，并同时监听新增的 `<style>` 与 `<link rel="stylesheet">`，将主题样式移动到 `<head>` 末尾作为兼容兜底。
+此时 `autoResetStyleInjection` 默认开启，并同时监听新增的 `<style>` 与 `<link rel="stylesheet">`，将主题样式移动到 `<head>` 末尾作为兼容兜底；`cssLayer: false` 下 normalize 与主题样式均保持未分层。
 
 ### 3. 构建期静态 CSS
 
@@ -134,7 +145,7 @@ initQstTheme({
 ```
 
 - `styleMode: 'static'` 时，`initQstTheme` 不创建初始全量 `<style>`，仍负责主题 class、初始主题、持久化和主题名称校验。
-- 需要自行落盘或拆分产物时，可从 `./generator` 导入 `generateThemeCss({ themeList })` 获取 `{ base, variables, css }`：`base` 为 normalize/覆盖样式，`variables` 为主题变量块，`css` 为完整 layer 包装结果。
+- 需要自行落盘或拆分产物时，可从 `./generator` 导入 `generateThemeCss({ themeList })` 获取 `{ base, variables, css }`：`base` 为未分层的 normalize/覆盖样式，`variables` 为主题变量块，`css` 为完整 layer 包装结果（normalize 位于最低优先级 `qst-ui-normalize` 层，Element Plus 覆盖与主题变量位于 `qst-ui-system` 或自定义 `cssLayer` 层）。
 - 主题类名会同时添加 `qst-theme` 与具体主题名；覆盖样式同时匹配 `.qst-theme` 和主题名，运行时新增主题名无需重生成覆盖样式。
 - 运行时编辑/新增主题时，`injectThemeStyle` 与 `updateThemeColor` 只注入主题变量覆盖，不重复注入 normalize 与 Element Plus 覆盖样式。
 - 首屏前可在 HTML/SSR 中预置 `<html class="brand qst-theme">`；初始主题解析会识别目标元素上已有的有效主题类名。持久化主题与 SSR class 不一致时，仍需宿主在首屏前处理。
@@ -234,7 +245,7 @@ export interface ThemeOption {
   autoResetStyleInjection?: boolean;
   /** 添加主题 class 的目标元素；默认 <html> */
   targetEl?: HTMLElement | HTMLElement[] | null;
-  /** 主题 CSS 输出层名称，默认 qst-ui-system；false 关闭分层 */
+  /** 主题 CSS 输出层名称，默认 qst-ui-system；normalize 独立使用 qst-ui-normalize；false 关闭分层 */
   cssLayer?: string | false;
   /** 主题样式注入模式，默认 runtime；static 由宿主构建期提供静态 CSS，动态更新只注入变量覆盖 */
   styleMode?: 'runtime' | 'static';

@@ -3,8 +3,11 @@ import normalizeStyles from '../styles/css/normalize.css';
 import overrideElementPlusStyles from '../styles/css/override_element_plus.css';
 import { DayNightModeEnum, ThemeCategory, MixModeEnum, ThemeConfig, ThemeCssParts, ThemeOption } from './types';
 
-/** 默认 CSS layer 名称 */
+/** 默认主题 CSS layer 名称 */
 export const DEFAULT_CSS_LAYER = 'qst-ui-system';
+
+/** normalize/reset 样式独立 CSS layer 名称，位于库层顺序最前 */
+export const DEFAULT_NORMALIZE_CSS_LAYER = 'qst-ui-normalize';
 
 /** 通用主题目标类名，与主题名类并存 */
 export const THEME_BASE_CLASS = 'qst-theme';
@@ -83,16 +86,20 @@ export const generateCssVarList = ({
   return styleStr;
 };
 
-/** 生成初始化样式&组件库(比如element-plus）的全局覆盖样式 */
-export const generateResetStyles = (option: ThemeOption) => {
-  const namespace = option.namespace ?? '--el';
+/** 生成 normalize/reset 样式 */
+const generateNormalizeStyles = (option: ThemeOption) => {
   const cssReset = option.cssReset ?? true;
+  return cssReset ? stripCssCharset(normalizeStyles) : '';
+};
+
+const generateComponentOverrideStyles = (option: ThemeOption) => {
+  const namespace = option.namespace ?? '--el';
   const uiLibs = option.uiLibs ?? 'element-plus';
   const themeList = option.themeList ?? [];
 
   const uiLibsList = typeof uiLibs === 'string' ? [uiLibs] : uiLibs;
 
-  let styleStr = `${cssReset ? stripCssCharset(normalizeStyles) : ''}`;
+  let styleStr = '';
   if (uiLibsList.includes('element-plus')) {
     styleStr += stripCssCharset(overrideElementPlusStyles).split('--el').join(namespace);
   } else {
@@ -114,6 +121,11 @@ export const generateResetStyles = (option: ThemeOption) => {
   styleStr += generateThemeBaseRule(namespace, `.${THEME_BASE_CLASS}`);
 
   return styleStr;
+};
+
+/** 生成初始化样式&组件库(比如element-plus）的全局覆盖样式 */
+export const generateResetStyles = (option: ThemeOption) => {
+  return `${generateNormalizeStyles(option)}${generateComponentOverrideStyles(option)}`;
 };
 
 const generateThemeBaseRule = (namespace: string, selector: string) => {
@@ -147,19 +159,30 @@ export const generateThemeVariableStyles = (option: ThemeOption) => {
   return styleStr;
 };
 
-/** 按 cssLayer 包装原始主题 CSS；false 时保持未分层输出 */
-export const wrapThemeStyles = (rawStyles: string, cssLayer: ThemeOption['cssLayer'] = DEFAULT_CSS_LAYER) => {
-  if (cssLayer) {
-    return `@layer element-plus, ${cssLayer};\n@layer ${cssLayer} {\n${rawStyles}\n}`;
+/** 按 cssLayer 包装原始主题 CSS；false 时保持未分层输出。传入 normalizeStyles 时将其放入最低优先级独立层 */
+export const wrapThemeStyles = (
+  rawStyles: string,
+  cssLayer: ThemeOption['cssLayer'] = DEFAULT_CSS_LAYER,
+  normalizeStyles = ''
+) => {
+  if (!cssLayer) {
+    return normalizeStyles ? `${normalizeStyles}${rawStyles}` : rawStyles;
   }
-  return rawStyles;
+
+  const layerOrder = normalizeStyles
+    ? `${DEFAULT_NORMALIZE_CSS_LAYER}, element-plus, ${cssLayer}`
+    : `element-plus, ${cssLayer}`;
+  const normalizeBlock = normalizeStyles ? `@layer ${DEFAULT_NORMALIZE_CSS_LAYER} {\n${normalizeStyles}\n}\n` : '';
+  return `@layer ${layerOrder};\n${normalizeBlock}@layer ${cssLayer} {\n${rawStyles}\n}`;
 };
 
 /** 生成拆分后的基础样式、主题变量样式与完整静态 CSS */
 export const generateThemeCss = (option: ThemeOption): ThemeCssParts => {
-  const base = generateResetStyles(option);
+  const normalize = generateNormalizeStyles(option);
+  const overrideStyles = generateComponentOverrideStyles(option);
+  const base = `${normalize}${overrideStyles}`;
   const variables = generateThemeVariableStyles(option);
-  const css = wrapThemeStyles(`${base} ${variables}`, option.cssLayer);
+  const css = wrapThemeStyles(`${overrideStyles} ${variables}`, option.cssLayer, normalize);
   return { base, variables, css };
 };
 
