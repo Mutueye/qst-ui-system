@@ -20,7 +20,7 @@ const LSThemeKey = 'qst-theme';
 
 export const useThemeStore = defineStore('persist', {
   state: (): ThemeState => {
-    const targetEl = document.body;
+    const targetEl = document.documentElement;
     let storedThemeList: UITheme[] | undefined;
     const storedThemeData = localStorage.getItem(LSThemeKey);
     if (storedThemeData) {

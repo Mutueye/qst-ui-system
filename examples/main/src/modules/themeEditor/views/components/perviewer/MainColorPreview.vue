@@ -41,7 +41,7 @@
     return scheme;
   });
 
-  // 主题类名挂载在 targetEl 上（demo 中为 document.body），从该元素读取变量值
+  // 主题类名挂载在 targetEl 上（demo 中为 document.documentElement），从该元素读取变量值
   const getThemeTargetEl = () => {
     const targetEl = currentThemeOption.targetEl;
     const el = Array.isArray(targetEl) ? targetEl[0] : targetEl;

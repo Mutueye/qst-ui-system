@@ -85,16 +85,16 @@
 
   const ruleFormRef = ref<FormInstance>();
   const ruleForm = reactive<{
-    size: FormSize,
-    name: string,
-    region: string,
-    count: string,
-    date1: string,
-    date2: string,
-    delivery: boolean,
-    type: string[],
-    resource: string,
-    desc: string
+    size: FormSize;
+    name: string;
+    region: string;
+    count: string;
+    date1: string;
+    date2: string;
+    delivery: boolean;
+    type: string[];
+    resource: string;
+    desc: string;
   }>({
     size: 'default',
     name: 'Hello',

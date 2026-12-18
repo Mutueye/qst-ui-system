@@ -1,7 +1,7 @@
 <template>
   <div class="flex flex-row w-full h-full min-h-0 min-w-0 px-spacing-xl pb-spacing-xl">
     <div
-      class="flex flex-row w-500px flex-shrink-0 h-full rounded-8px overflow-hidden min-h-0 bg-bg border border-border-light">
+      class="flex flex-row w-500px flex-shrink-0 h-full rounded-8px overflow-hidden min-h-0 bg-bg border-solid border border-border-light">
       <div class="flex flex-col h-full bg-bg-secondary">
         <el-scrollbar>
           <ThemeBtn
@@ -32,11 +32,14 @@
           <el-dropdown @command="handleDropdownCmd">
             <div
               class="w-component-size h-component-size flex group items-center justify-center hover:bg-bg-secondary cursor-pointer rounded-base">
-              <i class="i-mdi-dots-vertical text-size-extra-large color-text-regular group-hover:color-primary" />
+              <i
+                class="i-mdi-dots-vertical text-size-extra-large color-text-regular group-hover:color-primary" />
             </div>
             <template #dropdown>
               <el-dropdown-menu>
-                <el-dropdown-item command="delete" :disabled="currentThemeIndex <= 1">删除主题</el-dropdown-item>
+                <el-dropdown-item command="delete" :disabled="currentThemeIndex <= 1">
+                  删除主题
+                </el-dropdown-item>
                 <el-dropdown-item command="reset">重置主题</el-dropdown-item>
                 <el-dropdown-item command="export">导出json</el-dropdown-item>
               </el-dropdown-menu>
@@ -44,7 +47,11 @@
           </el-dropdown>
         </div>
         <el-scrollbar :key="currentThemeIndex">
-          <el-collapse :key="currentThemeIndex" v-model="activeName" accordion class="mx-spacing -mt-1px mb-spacing">
+          <el-collapse
+            :key="currentThemeIndex"
+            v-model="activeName"
+            accordion
+            class="mx-spacing -mt-1px mb-spacing">
             <el-collapse-item
               v-for="(item, index) in editorCategories"
               :key="item.category"
@@ -58,7 +65,8 @@
         </el-scrollbar>
       </div>
     </div>
-    <div class="flex flex-col flex-1 min-w-0 ml-spacing h-full rounded-8px min-h-0 bg-bg border border-border-light">
+    <div
+      class="flex flex-col flex-1 min-w-0 ml-spacing h-full rounded-8px min-h-0 bg-bg border border-solid border-border-light">
       <div
         class="flex flex-row h-74px flex-shrink-0 mx-spacing items-center justify-between relative border-b border-border-light">
         <div class="text-size-large font-semibold flex-1 min-w-0 truncate">预览</div>
@@ -104,7 +112,9 @@
 
   const themeStore = useThemeStore();
   const { themeList, currentThemeData, currentThemeName } = storeToRefs(themeStore);
-  const currentThemeIndex = computed(() => themeList.value.findIndex((theme) => theme.name === currentThemeName.value));
+  const currentThemeIndex = computed(() =>
+    themeList.value.findIndex((theme) => theme.name === currentThemeName.value),
+  );
 
   const addThemeDialogRef = ref<HTMLElement & { open: () => void }>();
   const exportJsonDialogRef = ref<HTMLElement & { open: () => void }>();
