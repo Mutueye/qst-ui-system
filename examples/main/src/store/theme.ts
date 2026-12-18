@@ -20,7 +20,7 @@ const LSThemeKey = 'qst-theme';
 
 export const useThemeStore = defineStore('persist', {
   state: (): ThemeState => {
-    const targetEl = document.getElementById('app');
+    const targetEl = document.body;
     let storedThemeList: UITheme[] | undefined;
     const storedThemeData = localStorage.getItem(LSThemeKey);
     if (storedThemeData) {
@@ -60,7 +60,10 @@ export const useThemeStore = defineStore('persist', {
   getters: {
     // 当前主题
     currentThemeData: (state) => {
-      return state.themeList.find((theme) => theme.name === state.currentThemeName) ?? currentThemeList[0];
+      return (
+        state.themeList.find((theme) => theme.name === state.currentThemeName) ??
+        currentThemeList[0]
+      );
     },
   },
   actions: {
@@ -69,13 +72,15 @@ export const useThemeStore = defineStore('persist', {
       setThemeVariables(themes);
       const nextThemeName = toggle
         ? themes[themes.length - 1]?.name
-        : (themes.find((theme) => theme.name === this.currentThemeName)?.name ?? themes[0]?.name);
+        : themes.find((theme) => theme.name === this.currentThemeName)?.name ?? themes[0]?.name;
       if (nextThemeName) {
         this.setCurrentThemeName(nextThemeName);
       }
     },
     deleteThemeByIndex(themeIndex: number) {
-      const themeName = this.themeList[themeIndex]?.name ? this.themeList[themeIndex].name : `THEME${themeIndex}`;
+      const themeName = this.themeList[themeIndex]?.name
+        ? this.themeList[themeIndex].name
+        : `THEME${themeIndex}`;
       ElMessageBox.confirm(`确定要删除主题：${themeName}？`, '提示', {
         confirmButtonText: '确定',
         cancelButtonClass: '取消',
@@ -86,7 +91,8 @@ export const useThemeStore = defineStore('persist', {
             this.themeList.splice(themeIndex, 1);
             setThemeVariables(this.themeList);
             const nextThemeName =
-              this.themeList.find((theme) => theme.name === this.currentThemeName)?.name ?? this.themeList[0]?.name;
+              this.themeList.find((theme) => theme.name === this.currentThemeName)?.name ??
+              this.themeList[0]?.name;
             if (nextThemeName) {
               this.setCurrentThemeName(nextThemeName);
             }
@@ -103,7 +109,9 @@ export const useThemeStore = defineStore('persist', {
     },
     resetTheme(themeIndex: number) {
       if (themeIndex < 3) {
-        const themeName = this.themeList[themeIndex].name ? this.themeList[themeIndex].name : `THEME${themeIndex}`;
+        const themeName = this.themeList[themeIndex].name
+          ? this.themeList[themeIndex].name
+          : `THEME${themeIndex}`;
         ElMessageBox.confirm(`确定要重置主题：${themeName}到初始状态？`, '提示', {
           confirmButtonText: '确定',
           cancelButtonClass: '取消',

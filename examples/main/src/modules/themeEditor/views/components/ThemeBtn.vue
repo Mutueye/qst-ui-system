@@ -5,11 +5,13 @@
         <div
           v-for="(mainColor, index) in mainColorList"
           :key="mainColor"
-          class="w-24px h-24px rounded-base border-bg border-2px relative"
+          class="w-24px h-24px rounded-base border-solid border-bg border-2px relative"
           :class="index > 0 && !selected ? '-ml-17px' : ''"
           :style="{ backgroundColor: mainColor, zIndex: mainColorList.length - index }" />
       </div>
-      <div v-if="!selected" class="text-size-extra-small font-semibold truncate flex-1 ml-spacing-xxs">
+      <div
+        v-if="!selected"
+        class="text-size-extra-small font-semibold truncate flex-1 ml-spacing-xxs">
         {{ themeName }}
       </div>
     </div>
