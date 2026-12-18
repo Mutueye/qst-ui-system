@@ -1,4 +1,7 @@
+import { defaultThemeList } from './defaultThemeList';
 import { cssVarCodex } from './types';
+import type { UILib, UITheme } from './types';
+import { generateThemeCss } from './utils';
 
 // css变量配置项类型
 export type CssVarConfigType = Record<string, (string | CssVarConfigType)[]>;
@@ -216,5 +219,51 @@ export const generateUnocssTheme = (namespace = '--el', extraColorConfig?: Recor
     fontSize: {
       ...(generateCssVarFromConfig({ key: 'font-size', namespace }) as Record<string, string>),
     },
+  };
+};
+
+export interface QstUiUnoPresetOptions {
+  /** 构建期主题列表，默认使用 defaultThemeList */
+  themeList?: UITheme[];
+  /** CSS 变量命名空间，默认 --el */
+  namespace?: string;
+  /** 是否包含 normalize/reset 样式 */
+  cssReset?: boolean;
+  /** 需要适配的组件库 */
+  uiLibs?: UILib | UILib[];
+  /** 主题 CSS layer，false 表示关闭分层 */
+  cssLayer?: string | false;
+  /** 额外颜色原子类映射 */
+  extraColorConfig?: Record<string, string>;
+}
+
+export interface QstUiUnoPreflight {
+  getCSS: () => string;
+}
+
+export interface QstUiUnoPreset {
+  name: string;
+  theme: ReturnType<typeof generateUnocssTheme>;
+  preflights: QstUiUnoPreflight[];
+}
+
+/** UnoCSS 可选适配 preset：生成变量原子类映射，并通过 preflights 输出静态主题 CSS */
+export const qstUiPreset = (options: QstUiUnoPresetOptions = {}): QstUiUnoPreset => {
+  const { themeList = defaultThemeList, namespace = '--el', cssReset, uiLibs, cssLayer, extraColorConfig } = options;
+  return {
+    name: 'qst-ui-system',
+    theme: generateUnocssTheme(namespace, extraColorConfig),
+    preflights: [
+      {
+        getCSS: () =>
+          generateThemeCss({
+            themeList,
+            namespace,
+            cssReset,
+            uiLibs,
+            cssLayer,
+          }).css,
+      },
+    ],
   };
 };

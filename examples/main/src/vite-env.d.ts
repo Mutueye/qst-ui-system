@@ -12,3 +12,6 @@ declare module '*.vue' {
   const component: DefineComponent<{}, {}, any>;
   export default component;
 }
+
+// Vite virtual theme CSS module provided by @itshixun/qst-ui-system/vite
+declare module 'virtual:qst-theme.css';

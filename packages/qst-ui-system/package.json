@@ -11,6 +11,9 @@
   "main": "dist/index.common.js",
   "module": "dist/index.es.mjs",
   "types": "dist/index.d.ts",
+  "bin": {
+    "qst-ui-theme": "./bin/qst-ui-theme.mjs"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -24,10 +27,23 @@
       "require": "./dist/unocss.common.js",
       "default": "./dist/unocss.es.mjs"
     },
+    "./generator": {
+      "types": "./dist/generator.d.ts",
+      "import": "./dist/generator.es.mjs",
+      "require": "./dist/generator.common.js",
+      "default": "./dist/generator.es.mjs"
+    },
+    "./vite": {
+      "types": "./dist/vite.d.ts",
+      "import": "./dist/vite.es.mjs",
+      "require": "./dist/vite.common.js",
+      "default": "./dist/vite.es.mjs"
+    },
     "./package.json": "./package.json"
   },
   "files": [
     "dist",
+    "bin",
     "README.md",
     "CHANGELOG.md"
   ],

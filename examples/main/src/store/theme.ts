@@ -33,7 +33,15 @@ export const useThemeStore = defineStore('persist', {
         storedThemeList = undefined;
       }
     }
-    initQstTheme({ themeList: storedThemeList, targetEl });
+    initQstTheme({
+      themeList: storedThemeList ?? defaultThemeList,
+      targetEl,
+      styleMode: 'static',
+    });
+    if (storedThemeList) {
+      // 持久化主题可能包含运行时编辑/新增的参数，使用变量覆盖层补齐。
+      setThemeVariables(storedThemeList);
+    }
 
     return {
       themeList: cloneDeep(currentThemeList),

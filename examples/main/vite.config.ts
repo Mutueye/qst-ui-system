@@ -11,6 +11,8 @@ import {
   transformerDirectives,
   transformerVariantGroup,
 } from 'unocss';
+import { defaultThemeList } from '@itshixun/qst-ui-system/generator';
+import { qstUiThemeCss } from '@itshixun/qst-ui-system/vite';
 import { theme, uplusIconCollection } from './unocss.theme';
 
 const baseConfig = defineConfig({
@@ -25,6 +27,7 @@ const baseConfig = defineConfig({
         },
       },
     }),
+    qstUiThemeCss({ themeList: defaultThemeList }),
     Unocss({
       presets: [
         presetUno(),

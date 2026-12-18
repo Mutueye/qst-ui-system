@@ -1,5 +1,11 @@
 import { defaultThemeList } from './defaultThemeList';
-import { DEFAULT_CSS_LAYER, generateThemeStyles } from './utils';
+import {
+  DEFAULT_CSS_LAYER,
+  THEME_BASE_CLASS,
+  generateThemeStyles,
+  generateThemeVariableStyles,
+  wrapThemeStyles,
+} from './utils';
 import { DayNightModeEnum, ThemeOption, cssVarCodex, UITheme } from './types';
 
 const DEFAULT_STYLE_TAG_ID = 'qst_theme_styles';
@@ -15,6 +21,7 @@ const defaultThemeOption: ThemeOption = {
   persistTheme: true,
   themeStorageKey: DEFAULT_THEME_STORAGE_KEY,
   autoResetStyleInjection: false,
+  styleMode: 'runtime',
 };
 
 export const currentThemeList: UITheme[] = [];
@@ -39,6 +46,9 @@ const resolveAutoResetStyleInjection = (option: ThemeOption) => {
   if (option.autoResetStyleInjection !== undefined) {
     return option.autoResetStyleInjection;
   }
+  if (option.styleMode === 'static') {
+    return false;
+  }
   const cssLayer = option.cssLayer === undefined ? DEFAULT_CSS_LAYER : option.cssLayer;
   return cssLayer === false;
 };
@@ -53,7 +63,17 @@ const getThemeStyleElement = () => {
     styleEl.id = styleTagId;
     getHeadElement().appendChild(styleEl);
   }
+  styleEl.dataset.qstThemeRuntime = 'true';
+  if (currentThemeOption.styleNonce) {
+    styleEl.setAttribute('nonce', currentThemeOption.styleNonce);
+    styleEl.nonce = currentThemeOption.styleNonce;
+  }
   return styleEl;
+};
+
+const syncCurrentThemeList = () => {
+  currentThemeList.length = 0;
+  currentThemeList.push(...(currentThemeOption.themeList ?? []));
 };
 
 const resolveThemeStorage = (option: ThemeOption) => {
@@ -108,6 +128,15 @@ const resolveTargetElements = (option: ThemeOption): HTMLElement[] => {
   return [document.documentElement];
 };
 
+const resolveExistingThemeName = (option: ThemeOption) => {
+  const targets = resolveTargetElements(option);
+  for (const target of targets) {
+    const matched = currentThemeList.find((theme) => target.classList.contains(theme.name));
+    if (matched) return matched.name;
+  }
+  return null;
+};
+
 const resolveInitialThemeName = (option: ThemeOption, persistedThemeName: string | null) => {
   const validNames = new Set(currentThemeList.map((theme) => theme.name));
   if (persistedThemeName && validNames.has(persistedThemeName)) {
@@ -115,6 +144,10 @@ const resolveInitialThemeName = (option: ThemeOption, persistedThemeName: string
   }
   if (option.initialThemeName && validNames.has(option.initialThemeName)) {
     return option.initialThemeName;
+  }
+  const existingThemeName = resolveExistingThemeName(option);
+  if (existingThemeName) {
+    return existingThemeName;
   }
   if (
     typeof option.initialThemeIndex === 'number' &&
@@ -133,6 +166,19 @@ const disconnectAutoStyleInjection = () => {
   }
 };
 
+const removePreviousStyleElement = (previousStyleTagId: string | undefined) => {
+  if (!previousStyleTagId || typeof document === 'undefined') return;
+  const previousStyleEl = document.getElementById(previousStyleTagId);
+  if (!previousStyleEl) return;
+  const nextStyleTagId = currentThemeOption.styleTagId ?? DEFAULT_STYLE_TAG_ID;
+  const styleTagChanged = previousStyleTagId !== nextStyleTagId;
+  const switchingToStatic =
+    currentThemeOption.styleMode === 'static' && previousStyleEl.dataset.qstThemeRuntime === 'true';
+  if (styleTagChanged || switchingToStatic) {
+    previousStyleEl.remove();
+  }
+};
+
 /**
  * 初始化QstUI：初始化样式，注入样式，设置默认主题
  * @param option {ThemeOption} UI主题选项
@@ -144,7 +190,7 @@ export const initQstTheme = (option?: ThemeOption) => {
     themeList: [...defaultThemeList],
   };
   assignDefinedOption(nextOption, option);
-  nextOption.autoResetStyleInjection = resolveAutoResetStyleInjection(option ?? {});
+  nextOption.autoResetStyleInjection = resolveAutoResetStyleInjection(nextOption);
 
   // Reset the module-level option for predictable repeated initialization.
   (Object.keys(currentThemeOption) as Array<keyof ThemeOption>).forEach((key) => {
@@ -152,13 +198,15 @@ export const initQstTheme = (option?: ThemeOption) => {
   });
   assignDefinedOption(currentThemeOption, nextOption);
 
-  if (previousStyleTagId && previousStyleTagId !== currentThemeOption.styleTagId) {
-    document.getElementById(previousStyleTagId)?.remove();
-  }
+  removePreviousStyleElement(previousStyleTagId);
 
-  // Reuse an existing style tag and inject theme css var styles.
-  getThemeStyleElement();
-  injectThemeStyle();
+  if (currentThemeOption.styleMode === 'static') {
+    syncCurrentThemeList();
+  } else {
+    // Reuse an existing style tag and inject theme css var styles.
+    getThemeStyleElement();
+    injectThemeStyle();
+  }
 
   const persistedThemeName = readPersistedThemeName(currentThemeOption);
   const initialThemeName = resolveInitialThemeName(currentThemeOption, persistedThemeName);
@@ -233,13 +281,14 @@ export const injectThemeStyle = (option?: ThemeOption) => {
   if (option) {
     assignDefinedOption(currentThemeOption, option);
   }
-  // clear theme list
-  currentThemeList.length = 0;
-  // set current theme list
-  currentThemeList.push(...(currentThemeOption.themeList ?? []));
+  syncCurrentThemeList();
 
   const styleEl = getThemeStyleElement();
-  styleEl.textContent = generateThemeStyles(currentThemeOption);
+  if (currentThemeOption.styleMode === 'static') {
+    styleEl.textContent = wrapThemeStyles(generateThemeVariableStyles(currentThemeOption), currentThemeOption.cssLayer);
+  } else {
+    styleEl.textContent = generateThemeStyles(currentThemeOption);
+  }
   if (currentThemeOption && typeof currentThemeOption.onStylesSet === 'function') {
     currentThemeOption.onStylesSet();
   }
@@ -274,6 +323,9 @@ const applyThemeClass = (themeName: string, targetEl: HTMLElement) => {
       targetEl.classList.remove(name);
     }
   });
+  if (!targetEl.classList.contains(THEME_BASE_CLASS)) {
+    targetEl.classList.add(THEME_BASE_CLASS);
+  }
   // add target theme class to target element
   if (!targetEl.classList.contains(themeName)) {
     targetEl.classList.add(themeName);

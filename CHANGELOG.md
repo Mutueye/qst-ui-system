@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- 新增构建期静态主题 CSS 能力：`generateThemeCss` 返回 `base` / `variables` / `css`，`generateThemeVariableStyles` 支持只生成变量覆盖，`wrapThemeStyles` 统一处理 CSS layer。
+- 新增 `ThemeOption.styleMode`（`runtime` / `static`，默认 `runtime`）与 `ThemeOption.styleNonce`，支持静态 CSS 混合模式和严格 CSP 下的运行时 nonce。
+- 新增 `THEME_BASE_CLASS`（`qst-theme`）通用主题类；覆盖样式同时匹配 `.qst-theme` 与主题名，支持运行时新增主题名。
+- 新增 `@itshixun/qst-ui-system/generator` Node-safe 生成入口、`@itshixun/qst-ui-system/vite` 的 `qstUiThemeCss` 虚拟 CSS 插件与 `qst-ui-theme` CLI。
+- 新增 `qstUiPreset` UnoCSS preset，保留 `generateUnocssTheme` 原子类映射，并通过 `preflights` 输出静态主题 CSS。
+- 初始主题解析支持识别目标元素上已有的有效主题类名，便于 SSR/HTML 首屏预置主题 class。
+
+### Changed
+
+- `styleMode: 'static'` 下，`initQstTheme` 不注入初始全量 `<style>`；显式调用 `injectThemeStyle` / `updateThemeColor` 只注入主题变量覆盖，不重复注入 normalize 与 Element Plus 覆盖样式。
+- 修复主题基础规则在 light/dark 循环中重复生成的问题。
+- `autoResetStyleInjection` 在 static 模式下默认关闭，显式设为 `true` 时仍启用。
+- 示例应用接入 Vite 插件、`virtual:qst-theme.css` 与 static 模式；本地存储/编辑主题使用变量覆盖层。
+- 更新 README 的静态 CSS、CLI、Vite、UnoCSS preset、CSP nonce 与首屏主题 class 说明。
+
 ## 0.4.0 - 2026-12-17
 
 ### Added

@@ -90,6 +90,19 @@ export interface UITheme {
 /** 组件库计划支持'element-ui', 'element-plus', 'ant-design-vue', 'ant-design', 'vant' */
 export type UILib = 'element-ui' | 'element-plus' | 'ant-design-vue' | 'ant-design' | 'vant';
 
+/** 主题样式注入模式；runtime 为兼容默认值，static 由宿主构建期提供静态 CSS */
+export type ThemeStyleMode = 'runtime' | 'static';
+
+/** 拆分后的主题 CSS 产物 */
+export interface ThemeCssParts {
+  /** normalize 与组件库覆盖样式 */
+  base: string;
+  /** 各主题 light/dark 变量块与基础规则 */
+  variables: string;
+  /** 按 cssLayer 包装后的完整主题 CSS */
+  css: string;
+}
+
 /** 主题选项 */
 export interface ThemeOption {
   /** 主题css变量命名空间 默认--el */
@@ -118,6 +131,10 @@ export interface ThemeOption {
   targetEl?: HTMLElement | HTMLElement[] | null;
   /** 主题样式输出的 CSS layer 名称，默认qst-ui-system；设为false关闭分层 */
   cssLayer?: string | false;
+  /** 主题样式注入模式，默认runtime；static 时初始化不注入全量样式，动态更新只注入主题变量 */
+  styleMode?: ThemeStyleMode;
+  /** 运行时 <style> 注入使用的 CSP nonce */
+  styleNonce?: string;
   /** 是否将当前主题名称持久化到存储，默认true */
   persistTheme?: boolean;
   /** 主题名称持久化使用的存储key，默认qst-ui-system:theme */

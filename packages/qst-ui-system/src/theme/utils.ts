@@ -1,10 +1,13 @@
 import { toRgba, mix, toHex } from 'color2k';
 import normalizeStyles from '../styles/css/normalize.css';
 import overrideElementPlusStyles from '../styles/css/override_element_plus.css';
-import { DayNightModeEnum, ThemeCategory, MixModeEnum, ThemeConfig, ThemeOption } from './types';
+import { DayNightModeEnum, ThemeCategory, MixModeEnum, ThemeConfig, ThemeCssParts, ThemeOption } from './types';
 
 /** 默认 CSS layer 名称 */
 export const DEFAULT_CSS_LAYER = 'qst-ui-system';
+
+/** 通用主题目标类名，与主题名类并存 */
+export const THEME_BASE_CLASS = 'qst-theme';
 
 const stripCssCharset = (css: string) => css.replace(/@charset\s+["'][^"']+["'];\s*/gi, '');
 
@@ -97,19 +100,32 @@ export const generateResetStyles = (option: ThemeOption) => {
   }
 
   const themeNameList = themeList.map((theme) => theme.name);
+  const themeSelectors = [...new Set([`.${THEME_BASE_CLASS}`, ...themeNameList.map((name) => `.${name}`)])];
 
-  styleStr = styleStr.replace('.theme-name-placeholder.dark', themeNameList.map((name) => `.${name}.dark`).join(','));
-  styleStr = styleStr.replace('.dark .theme-name-placeholder', themeNameList.map((name) => `.dark .${name}`).join(','));
-  styleStr = styleStr.replace('.theme-name-placeholder', themeNameList.map((name) => `.${name}`).join(','));
+  styleStr = styleStr.replace(
+    '.theme-name-placeholder.dark',
+    themeSelectors.map((selector) => `${selector}.dark`).join(',')
+  );
+  styleStr = styleStr.replace(
+    '.dark .theme-name-placeholder',
+    themeSelectors.map((selector) => `.dark ${selector}`).join(',')
+  );
+  styleStr = styleStr.replace('.theme-name-placeholder', themeSelectors.join(','));
+  styleStr += generateThemeBaseRule(namespace, `.${THEME_BASE_CLASS}`);
 
   return styleStr;
 };
 
-export const generateBaseStyles = (namespace: string, themeName: string) => {
-  return `.${themeName} { font-size: var(${namespace}-font-size-base);  ${namespace}-color-white: #ffffff; ${namespace}-color-black: #000000; }`;
+const generateThemeBaseRule = (namespace: string, selector: string) => {
+  return `${selector} { font-size: var(${namespace}-font-size-base); ${namespace}-color-white: #ffffff; ${namespace}-color-black: #000000; }`;
 };
 
-export const generateThemeStyles = (option: ThemeOption) => {
+export const generateBaseStyles = (namespace: string, themeName: string) => {
+  return generateThemeBaseRule(namespace, `.${themeName}`);
+};
+
+/** 只生成各主题 light/dark 的 CSS 变量块与主题基础规则，不包含 reset/overlay */
+export const generateThemeVariableStyles = (option: ThemeOption) => {
   const namespace = option.namespace ?? '--el';
   const themeList = option.themeList ?? [];
   let styleStr = '';
@@ -125,14 +141,27 @@ export const generateThemeStyles = (option: ThemeOption) => {
       } else {
         styleStr += `.${theme.name}.${mode}, .${theme.name} .${namespace + '-' + mode}, .${namespace + '-' + mode} .${theme.name} { color-scheme: dark; ${themeStyleStr} }`;
       }
-      styleStr += generateBaseStyles(namespace, theme.name);
     });
+    styleStr += generateBaseStyles(namespace, theme.name);
   });
+  return styleStr;
+};
 
-  const rawStyles = `${generateResetStyles(option)} ${styleStr}`;
-  const cssLayer = option.cssLayer === undefined ? DEFAULT_CSS_LAYER : option.cssLayer;
+/** 按 cssLayer 包装原始主题 CSS；false 时保持未分层输出 */
+export const wrapThemeStyles = (rawStyles: string, cssLayer: ThemeOption['cssLayer'] = DEFAULT_CSS_LAYER) => {
   if (cssLayer) {
     return `@layer element-plus, ${cssLayer};\n@layer ${cssLayer} {\n${rawStyles}\n}`;
   }
   return rawStyles;
 };
+
+/** 生成拆分后的基础样式、主题变量样式与完整静态 CSS */
+export const generateThemeCss = (option: ThemeOption): ThemeCssParts => {
+  const base = generateResetStyles(option);
+  const variables = generateThemeVariableStyles(option);
+  const css = wrapThemeStyles(`${base} ${variables}`, option.cssLayer);
+  return { base, variables, css };
+};
+
+/** 生成完整主题 CSS；保持原有导出与行为兼容 */
+export const generateThemeStyles = (option: ThemeOption) => generateThemeCss(option).css;

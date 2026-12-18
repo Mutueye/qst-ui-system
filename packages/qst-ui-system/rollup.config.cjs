@@ -68,6 +68,8 @@ module.exports = {
   input: {
     index: resolve('src/index.ts'),
     unocss: resolve('src/unocss.ts'),
+    generator: resolve('src/generator.ts'),
+    vite: resolve('src/vite.ts'),
   },
   output,
   plugins: [typescript({ tsconfig: './tsconfig.json' }), css({ minify: true })],

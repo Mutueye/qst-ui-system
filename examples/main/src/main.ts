@@ -7,6 +7,8 @@ import pinia from './store';
 
 // element-plus styles (imported into the element-plus CSS layer)
 import '@/styles/vendor.css';
+// build-time theme css
+import 'virtual:qst-theme.css';
 // unocss styles
 import 'uno.css';
 // project global styles
