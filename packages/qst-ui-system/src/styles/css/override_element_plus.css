@@ -47,47 +47,30 @@
   --el-mask-color-extra-light: rgb(0 0 0 / 30%);
 }
 
-/* 使element按钮能够根据component-size的值来变更大小 */
+/* 使element按钮能够根据component-size的值来变更大小；交互与禁用状态颜色交由 Element Plus 处理 */
 .el-button {
   --el-button-size: var(--el-component-size);
+}
+.el-button:not(.is-link) {
   height: var(--el-button-size);
+}
+.el-button:not(.is-link, .is-circle) {
   padding: 0 var(--el-spacing-sm);
-  /* 使圆形按钮在各种尺寸下保持圆形 */
-  /* 禁用按钮focus后的浅色效果 */
-  /* 避免被上面:focus样式覆盖，:active效果在这里要重新声明一下 */
 }
 .el-button.el-button--small {
   --el-button-size: var(--el-component-size-small);
+}
+.el-button.el-button--small:not(.is-link, .is-circle) {
   padding: 0 var(--el-spacing-xs);
 }
 .el-button.el-button--large {
   --el-button-size: var(--el-component-size-large);
+}
+.el-button.el-button--large:not(.is-link, .is-circle) {
   padding: 0 var(--el-spacing);
 }
 .el-button.is-circle {
   width: var(--el-button-size);
-}
-.el-button:focus {
-  color: var(--el-button-text-color);
-  background-color: var(--el-button-bg-color);
-  border-color: var(--el-button-border-color);
-}
-.el-button:active {
-  color: var(--el-button-active-text-color);
-  background-color: var(--el-button-active-bg-color);
-  border-color: var(--el-button-active-border-color);
-}
-.el-button.is-link {
-  padding: 2px;
-}
-.el-button.is-link:focus {
-  color: var(--el-button-text-color);
-}
-.el-button.is-text:active {
-  color: var(--el-button-text-color);
-}
-.el-button.is-text:not(.is-disabled).is-has-bg:focus {
-  background-color: var(--el-fill-color-light);
 }
 
 /* el-dialog圆角关联到border-radius-base */
@@ -220,18 +203,18 @@
   height: var(--el-component-size-small);
 }
 
-/* 表单label适配多种组件尺寸 */
-.el-form-item__label {
+/* 表单label适配多种组件尺寸；顶部标签保留 Element Plus 的 auto 高度与行高 */
+.el-form-item__label:not(.el-form--label-top *) {
   height: var(--el-component-size);
   line-height: var(--el-component-size);
 }
 
-.el-form-item--large .el-form-item__label {
+.el-form-item--large .el-form-item__label:not(.el-form--label-top *) {
   height: var(--el-component-size-large);
   line-height: var(--el-component-size-large);
 }
 
-.el-form-item--small .el-form-item__label {
+.el-form-item--small .el-form-item__label:not(.el-form--label-top *) {
   height: var(--el-component-size-small);
   line-height: var(--el-component-size-small);
 }

@@ -68,6 +68,8 @@ initQstTheme({
 
 `qst-ui-normalize` 层包含完整 normalize 规则，包括 `body div`、`span`、`object` 等通用元素重置；这些规则不会再进入 `qst-ui-system` 层覆盖组件库样式。
 
+0.4.3 起，`qst-ui-system` 层中的 Element Plus 覆盖只保留主题变量与有意设计的尺寸、布局调整：按钮的禁用、hover、active、focus 以及 link、text、plain 等状态颜色由 Element Plus 原生规则处理，不再被覆盖层直接声明；按钮尺寸规则保留链接按钮的 `height: auto` 与圆形按钮的原生内边距，表单 `label-position="top"` 的标签保持 Element Plus 的自动高度与行高。按上述层顺序接入的宿主无需额外迁移。
+
 使用 layer 时，请把 Element Plus CSS 放入 `element-plus` 层，并在宿主最早的 `@layer` 顺序声明中把 `qst-ui-normalize` 放在最前。Vite 项目可新建 CSS 入口：
 
 ```css

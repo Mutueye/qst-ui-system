@@ -19,6 +19,15 @@ module.exports = {
       files: ['**/*.{css,scss}'],
       customSyntax: 'postcss-scss',
     },
+    {
+      files: ['**/src/styles/scss/override_element_plus.scss'],
+      rules: {
+        'selector-class-pattern': [
+          '^[a-z][a-z0-9]*(?:-[a-z0-9]+)*(?:__[a-z0-9]+(?:-[a-z0-9]+)*)?(?:--[a-z0-9]+(?:-[a-z0-9]+)*)?$',
+          { resolveNestedSelectors: true },
+        ],
+      },
+    },
   ],
   // 自定义规则
   rules: {

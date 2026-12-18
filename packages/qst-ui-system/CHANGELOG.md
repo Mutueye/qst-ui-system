@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.3 - 2026-12-18
+
+### Fixed
+
+- 修复 CSS layer 后 `qst-ui-system` 层优先级高于 `element-plus` 层时，`override_element_plus.scss` 的按钮 focus/active 及 link、text、has-bg 直接颜色覆盖抢占 Element Plus 禁用、hover、active 等状态规则的问题；禁用按钮不再出现按下或聚焦高亮。
+- 修复按钮高度与内边距覆盖抢占 `.el-button.is-link` 的 `height:auto` 以及 `.el-button.is-circle` 各尺寸原生内边距的问题。
+- 修复表单 label 固定高度/行高抢占 `.el-form--label-top` 自动高度与按尺寸行高的问题。
+- 补充 Element Plus 分层覆盖回归测试，并修复包内既有 stylelint 基线问题（放行 Element Plus BEM 类名、整理 normalize/override SCSS 格式），`pnpm lint:style:check` 现在可通过。
+
 ## 0.4.2 - 2026-12-18
 
 ### Changed

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.3 - 2026-12-18
+
+### Fixed
+
+- 修复 CSS layer 后 `qst-ui-system` 层优先级高于 `element-plus` 层时，`override_element_plus.scss` 的按钮 focus/active 及 link、text、has-bg 直接颜色覆盖抢占 Element Plus 禁用、hover、active 等状态规则的问题；禁用按钮不再出现按下或聚焦高亮。
+- 修复按钮高度与内边距覆盖抢占 `.el-button.is-link` 的 `height:auto` 以及 `.el-button.is-circle` 各尺寸原生内边距的问题。
+- 修复表单 label 固定高度/行高抢占 `.el-form--label-top` 自动高度与按尺寸行高的问题。
+- 补充 Element Plus 分层覆盖回归测试，并修复包内既有 stylelint 基线问题（放行 Element Plus BEM 类名、整理 normalize/override SCSS 格式），`pnpm lint:style:check` 现在可通过。
+
 ## 0.4.2 - 2026-12-18
 
 ### Changed
@@ -8,7 +17,7 @@
 - 默认层顺序更新为 `@layer qst-ui-normalize, element-plus, qst-ui-system;`；宿主需在最早的层顺序声明中前置 `qst-ui-normalize`，README 已补充接入与迁移说明。
 - 恢复提交 `0a51dfc` 从 normalize 中删除的通用元素重置选择器（如 `body div`、`span`、`object` 等），并统一置于最低优先级 `qst-ui-normalize` 层。
 
-## 0.4.0 - 2026-12-18
+## 0.4.1 - 2026-12-18
 
 ### Added
 

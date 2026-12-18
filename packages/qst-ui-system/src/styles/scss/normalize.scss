@@ -121,13 +121,16 @@ table {
   font-size: inherit;
   border-spacing: 0;
   border-collapse: separate;
+
   th {
     font-weight: bold;
     vertical-align: bottom;
   }
+
   td {
     font-weight: normal;
     vertical-align: top;
+
     img {
       vertical-align: top;
     }
@@ -143,8 +146,8 @@ textarea {
 }
 
 .clearfix::after {
-  display: block;
   clear: both;
+  display: block;
   content: ' ';
 }
 
