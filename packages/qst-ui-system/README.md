@@ -264,27 +264,50 @@ export interface ThemeOption {
 
 ## UnoCSS 子路径
 
-`generateUnocssTheme` 以及相关构建期类型位于 `./unocss` 子路径，不再从包根导出，避免运行时 DOM 入口混入构建期配置代码：
+`generateUnocssTheme` 以及相关构建期类型位于 `./unocss` 子路径，不再从包根导出，避免运行时 DOM 入口混入构建期配置代码。
+
+推荐在 `ThemeConfig` 的 `ThemeCategory.ExtraColor`（`extra-color`）中声明自定义附加色，并将同一份 `themeList` 传给 UnoCSS 配置。`generateUnocssTheme` 会自动收集所有主题 light/dark 配置中的 key：
+
+```ts
+// theme.ts
+import { defineTheme } from '@itshixun/qst-ui-system/generator';
+
+export const hostThemeList = [
+  defineTheme({
+    name: 'custom',
+    base: {
+      'extra-color': {
+        brand: '#2563eb',
+      },
+    },
+  }),
+];
+```
 
 ```ts
 // uno.config.ts
 import { defineConfig, presetUno } from 'unocss';
 import { generateUnocssTheme } from '@itshixun/qst-ui-system/unocss';
+import { hostThemeList } from './theme';
 
 export default defineConfig({
   presets: [presetUno()],
-  theme: generateUnocssTheme('--el'),
+  theme: generateUnocssTheme({ themeList: hostThemeList }),
+});
+// 自动生成 bg-extra-brand、text-extra-brand、border-extra-brand
+```
+
+`namespace` 默认为 `--el`，未传 `themeList` 时使用 `defaultThemeList`。仅在构建期 `themeList` 未声明的运行时动态颜色，才需要通过 `extraColorConfig` 补充 key：
+
+```ts
+theme: generateUnocssTheme({
+  namespace: '--el',
+  themeList: hostThemeList,
+  extraColorConfig: { runtimeBrand: '' },
 });
 ```
 
-`namespace` 参数默认为 `--el`。如需额外颜色原子类，可传入 extra-color 键映射：
-
-```ts
-theme: generateUnocssTheme('--el', { brand: '' }),
-// 生成 bg-extra-brand、text-extra-brand、border-extra-brand
-```
-
-也可以使用 `qstUiPreset` 同时注册原子类映射，并通过 `preflights` 输出静态主题 CSS；该 preset 是可选适配层，不替代 `./generator`、Vite 插件或 CLI：
+旧的 `generateUnocssTheme('--el', { brand: '' })` 位置参数写法继续兼容。也可以使用 `qstUiPreset` 同时注册原子类映射，并通过 `preflights` 输出静态主题 CSS；该 preset 是可选适配层，不替代 `./generator`、Vite 插件或 CLI，`themeList` 中的 extra-color key 会自动映射：
 
 ```ts
 import { defineConfig, presetUno } from 'unocss';
@@ -310,7 +333,7 @@ export default defineConfig({
 | `spacing`        | `--el-spacing`、`--el-spacing-md`                  | `p-spacing`、`m-spacing-md`、`mt-spacing-sm`、`gap-spacing-sm`、`w-spacing-md`                                 | 负值使用 `m-spacing-md-negative`、`mt-spacing-sm-negative`                                  |
 | `font-size`      | `--el-font-size-base`、`--el-font-size-large`      | `text-size-base`、`text-size-large`、`text-size-extra-small`                                                   | 也提供 `text-base`、`text-large` 等简写                                                     |
 | `component-size` | `--el-component-size`、`--el-component-size-large` | `w-component-size`、`h-component-size`、`w-component-size-large`、`p-component-size`、`leading-component-size` | `DEFAULT` 使用 `component-size`                                                             |
-| `extra-color`    | `--el-extra-color-brand`                           | `bg-extra-brand`、`text-extra-brand`、`border-extra-brand`                                                     | 通过 `generateUnocssTheme('--el', { brand: '' })` 注册 key                                  |
+| `extra-color`    | `--el-extra-color-brand`                           | `bg-extra-brand`、`text-extra-brand`、`border-extra-brand`                                                     | 从 `ThemeConfig` 的 `extra-color` key 自动注册；运行时动态 key 可用 `extraColorConfig` 补充 |
 
 ## 发布产物
 

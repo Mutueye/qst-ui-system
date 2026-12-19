@@ -63,7 +63,12 @@ export const cssVarCodex = {
   [ThemeCategory.ComponentSize]: ['mini', 'small', 'DEFAULT', 'large'] as const,
 };
 
-export type ThemeTokenConfig<K extends ThemeCategory> = Partial<Record<(typeof cssVarCodex)[K][number], string>>;
+/** 自定义附加色 token 映射 */
+export type ExtraColorConfig = Record<string, string>;
+
+export type ThemeTokenConfig<K extends ThemeCategory> = K extends ThemeCategory.ExtraColor
+  ? ExtraColorConfig
+  : Partial<Record<(typeof cssVarCodex)[K][number], string>>;
 
 export type ThemeConfig = { [K in ThemeCategory]: ThemeTokenConfig<K> };
 

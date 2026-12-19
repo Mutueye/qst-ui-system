@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.4.4 - 2026-12-19
+
+### Added
+
+- `generateUnocssTheme` 新增 options 形式 `{ namespace, themeList, extraColorConfig }`，自动从 `themeList` 中所有主题的 light/dark `ThemeConfig` 收集 `ThemeCategory.ExtraColor` key，并生成 `colors.extra` 映射；不再需要重复维护 `extraColorConfig`。
+- `qstUiPreset` 自动从 `themeList` 生成 extra 颜色原子类映射；`extraColorConfig` 保留为可选补充，用于构建期无法枚举的运行时动态颜色 key。
+- `ThemeTokenConfig<ThemeCategory.ExtraColor>` 支持任意字符串 key 的颜色配置类型。
+
+### Changed
+
+- 版本升级至 `0.4.4`。
+- 保持 `generateUnocssTheme()`、`generateUnocssTheme('--el')` 与旧位置参数 `generateUnocssTheme('--el', extraColorConfig)` 调用兼容。
+- 同步更新根目录与包内 README 的 UnoCSS extra-color 用法说明。
+
 ## 0.4.3 - 2026-12-18
 
 ### Fixed

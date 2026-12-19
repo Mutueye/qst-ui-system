@@ -1,6 +1,6 @@
 import { defaultThemeList } from './defaultThemeList';
-import { cssVarCodex } from './types';
-import type { UILib, UITheme } from './types';
+import { DayNightModeEnum, ThemeCategory, cssVarCodex } from './types';
+import type { ExtraColorConfig, UILib, UITheme } from './types';
 import { generateThemeCss } from './utils';
 
 // css变量配置项类型
@@ -139,24 +139,58 @@ const getDefaultSizes = (namespace: string) => {
   };
 };
 
-export const generateExtraColors = (option: {
-  namespace?: string;
-  configkey?: string;
-  configs: Record<string, string>;
-}) => {
+export const generateExtraColors = (option: { namespace?: string; configkey?: string; configs: ExtraColorConfig }) => {
   const { namespace = '--el', configkey = 'extra-color', configs } = option;
-  // TODO
-  const result: Record<keyof typeof configs, string> = {};
+  const result: ExtraColorConfig = {};
   Object.keys(configs).forEach((key) => {
     result[key] = `var(${namespace}-${configkey}-${key})`;
   });
   return result;
 };
 
+const collectExtraColorConfig = (themeList: UITheme[], extraColorConfig?: ExtraColorConfig): ExtraColorConfig => {
+  const keys = new Set<string>();
+  themeList.forEach((theme) => {
+    Object.values(DayNightModeEnum).forEach((mode) => {
+      const config = theme.config?.[mode]?.[ThemeCategory.ExtraColor];
+      if (config) {
+        Object.keys(config).forEach((key) => keys.add(key));
+      }
+    });
+  });
+  if (extraColorConfig) {
+    Object.keys(extraColorConfig).forEach((key) => keys.add(key));
+  }
+
+  const result: ExtraColorConfig = {};
+  keys.forEach((key) => {
+    result[key] = extraColorConfig?.[key] ?? '';
+  });
+  return result;
+};
+
+export interface GenerateUnocssThemeOptions {
+  /** CSS 变量命名空间，默认 --el */
+  namespace?: string;
+  /** 主题列表；自动收集各主题 light/dark ThemeConfig 中的 extra-color key */
+  themeList?: UITheme[];
+  /** 额外颜色 key 映射；用于兼容旧调用或补充 themeList 未声明的运行时 key */
+  extraColorConfig?: ExtraColorConfig;
+}
+
 // theme配置示例。默认theme配置详见unocss源码：
 // https://github.com/unocss/unocss/tree/main/packages/preset-mini/src/_theme
-export const generateUnocssTheme = (namespace = '--el', extraColorConfig?: Record<string, string>) => {
+export const generateUnocssTheme = (
+  optionsOrNamespace: string | GenerateUnocssThemeOptions = '--el',
+  legacyExtraColorConfig?: ExtraColorConfig
+) => {
+  const options: GenerateUnocssThemeOptions =
+    typeof optionsOrNamespace === 'string'
+      ? { namespace: optionsOrNamespace, extraColorConfig: legacyExtraColorConfig }
+      : optionsOrNamespace;
+  const { namespace = '--el', themeList = defaultThemeList, extraColorConfig } = options;
   const defaultSizes = getDefaultSizes(namespace) as Record<string, string>;
+  const extraColors = collectExtraColorConfig(themeList, extraColorConfig);
   return {
     width: defaultSizes,
     height: defaultSizes,
@@ -211,7 +245,7 @@ export const generateUnocssTheme = (namespace = '--el', extraColorConfig?: Recor
       bg: generateCssVarFromConfig({ key: 'bg-color', namespace }),
       border: generateCssVarFromConfig({ key: 'border-color', namespace }),
       fill: generateCssVarFromConfig({ key: 'fill-color', namespace }),
-      extra: extraColorConfig ? generateExtraColors({ configs: extraColorConfig, namespace }) : {},
+      extra: generateExtraColors({ configs: extraColors, namespace }),
     },
     // fontFamily: {
     //   main: 'PingFang SC, Microsoft YaHei, Hiragino Sans GB, SimSun, sans-serif',
@@ -233,8 +267,8 @@ export interface QstUiUnoPresetOptions {
   uiLibs?: UILib | UILib[];
   /** 主题 CSS layer，false 表示关闭分层 */
   cssLayer?: string | false;
-  /** 额外颜色原子类映射 */
-  extraColorConfig?: Record<string, string>;
+  /** 额外颜色 key 映射；可选补充 themeList 未声明的 key */
+  extraColorConfig?: ExtraColorConfig;
 }
 
 export interface QstUiUnoPreflight {
@@ -252,7 +286,7 @@ export const qstUiPreset = (options: QstUiUnoPresetOptions = {}): QstUiUnoPreset
   const { themeList = defaultThemeList, namespace = '--el', cssReset, uiLibs, cssLayer, extraColorConfig } = options;
   return {
     name: 'qst-ui-system',
-    theme: generateUnocssTheme(namespace, extraColorConfig),
+    theme: generateUnocssTheme({ namespace, themeList, extraColorConfig }),
     preflights: [
       {
         getCSS: () =>

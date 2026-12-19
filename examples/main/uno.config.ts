@@ -7,10 +7,11 @@ import {
   transformerVariantGroup,
 } from 'unocss';
 import type { Theme } from 'unocss/preset-mini';
+import { defaultThemeList } from '@itshixun/qst-ui-system/generator';
 import { generateUnocssTheme } from '@itshixun/qst-ui-system/unocss';
 
 // 使用 merge 导致 VS Code 假死，改用 Object.assign 覆盖 breakpoints
-export const theme: Theme = Object.assign(generateUnocssTheme(), {
+export const theme: Theme = Object.assign(generateUnocssTheme({ themeList: defaultThemeList }), {
   breakpoints: {
     sm: '640px',
     md: '768px',
