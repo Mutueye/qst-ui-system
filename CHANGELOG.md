@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.5 - 2026-12-19
+
+### Added
+
+- `defaultThemeList` 中的 `athena`、`uplus`、`purple` 默认主题新增 `extra-color` 配置，包含 `brand: #2563eb`、`accent: #7c3aed`、`highlight: #14b8a6` 三种附加色（light/dark 共用）。
+- 示例应用主题编辑器预览区新增“自定义附加色”展示，动态渲染当前主题的色块、key 与色值，并随主题切换、日夜模式切换和配置编辑实时更新。
+
+### Changed
+
+- 版本升级至 `0.4.5`。
+
 ## 0.4.4 - 2026-12-19
 
 ### Added

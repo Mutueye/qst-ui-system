@@ -1,9 +1,18 @@
 import { defineTheme } from './defineTheme';
 import type { UITheme } from './types';
 
+const defaultExtraColors = {
+  brand: '#2563eb',
+  accent: '#7c3aed',
+  highlight: '#14b8a6',
+};
+
 export const defaultThemeList: UITheme[] = [
   defineTheme({
     name: 'athena',
+    base: {
+      'extra-color': defaultExtraColors,
+    },
   }),
   defineTheme({
     name: 'uplus',
@@ -16,6 +25,7 @@ export const defaultThemeList: UITheme[] = [
         danger: '#fc7373',
         info: '#969eb3',
       },
+      'extra-color': defaultExtraColors,
       'font-size': {
         small: '13px',
       },
@@ -106,6 +116,7 @@ export const defaultThemeList: UITheme[] = [
         danger: '#f5222d',
         info: '#8c8c8c',
       },
+      'extra-color': defaultExtraColors,
       'border-radius': {
         small: '4px',
         base: '6px',

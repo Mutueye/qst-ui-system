@@ -74,6 +74,9 @@ describe('unocss extra colors', () => {
     expect(generateUnocssTheme().colors.theme).toBe('var(--el-color-primary)');
     expect(generateUnocssTheme('--app').colors.theme).toBe('var(--app-color-primary)');
     expect(generateUnocssTheme('--el', { legacy: '' }).colors.extra).toEqual({
+      brand: 'var(--el-extra-color-brand)',
+      accent: 'var(--el-extra-color-accent)',
+      highlight: 'var(--el-extra-color-highlight)',
       legacy: 'var(--el-extra-color-legacy)',
     });
   });
@@ -88,9 +91,12 @@ describe('unocss extra colors', () => {
     const uno = await createGenerator({
       presets: [presetUno(), preset],
     });
-    const { css } = await uno.generate('bg-extra-brand text-extra-darkonly border-extra-lightonly', {
-      preflights: false,
-    });
+    const { css } = await uno.generate(
+      'bg-extra-brand text-extra-darkonly border-extra-lightonly',
+      {
+        preflights: false,
+      },
+    );
 
     expect(css).toContain('background-color:var(--el-extra-color-brand)');
     expect(css).toContain('color:var(--el-extra-color-darkonly)');

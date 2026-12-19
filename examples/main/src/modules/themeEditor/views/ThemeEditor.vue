@@ -77,6 +77,7 @@
         <BgColorPreview />
         <BorderColorPreview />
         <FillColorPreview />
+        <ExtraColorPreview />
         <BorderRadiusPreview />
         <SpacePreview />
         <FontSizePreview />
@@ -101,6 +102,7 @@
   import BgColorPreview from './components/perviewer/BgColorPreview.vue';
   import BorderColorPreview from './components/perviewer/BorderColorPreview.vue';
   import FillColorPreview from './components/perviewer/FillColorPreview.vue';
+  import ExtraColorPreview from './components/perviewer/ExtraColorPreview.vue';
   import BorderRadiusPreview from './components/perviewer/BorderRadiusPreview.vue';
   import SpacePreview from './components/perviewer/SpacePreview.vue';
   import FontSizePreview from './components/perviewer/FontSizePreview.vue';
