@@ -2,7 +2,7 @@
   <div>
     <el-sub-menu
       v-if="menuData.children && menuData.children.length > 0"
-      :index="(menuData.name as string)"
+      :index="menuData.name as string"
       class="admin-sub-menu">
       <template #title>
         <menu-icon :icon-class="get(menuData, 'meta.menuConfig.iconClass', '')" />
@@ -13,7 +13,7 @@
     <el-menu-item
       v-else
       class="admin-menu-item"
-      :index="(menuData.name as string)"
+      :index="menuData.name as string"
       @click="router.push({ name: menuData.name })">
       <menu-icon :icon-class="get(menuData, 'meta.menuConfig.iconClass', '')" />
       <span class="font-semibold">{{ menuData.meta?.title }}</span>

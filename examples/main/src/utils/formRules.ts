@@ -66,7 +66,7 @@ export const byteLengthValidator = ({
   message,
 }: {
   value: string;
-  callback: (err?: string | Error | undefined) => void;
+  callback: (err?: string | Error) => void;
   minByteLength: number;
   maxByteLength: number;
   message: string;
@@ -90,7 +90,7 @@ export const byteLengthValidator = ({
 export const nameLengthValidator = (
   rule: unknown,
   value: string,
-  callback: (err?: string | Error | undefined) => void,
+  callback: (err?: string | Error) => void,
 ) => {
   byteLengthValidator({
     value,
@@ -111,7 +111,7 @@ export const nameLengthValidator = (
 export const usernameValidator = (
   rule: unknown,
   value: string,
-  callback: (err?: string | Error | undefined) => void,
+  callback: (err?: string | Error) => void,
 ) => {
   if (!value) {
     callback();
@@ -153,7 +153,7 @@ export const usernameValidator = (
 export const emailValidator = (
   rule: unknown,
   value: string,
-  callback: (err?: string | Error | undefined) => void,
+  callback: (err?: string | Error) => void,
 ) => {
   if (value === '') {
     callback();
@@ -182,7 +182,7 @@ export const emailValidator = (
 export const idCodeValidator = (
   rule: unknown,
   value: string,
-  callback: (err?: string | Error | undefined) => void,
+  callback: (err?: string | Error) => void,
 ) => {
   if (value === '') {
     callback();
@@ -289,11 +289,7 @@ export const globalFormRules = {
     { required: true, message: '请输入机构名称', trigger: 'blur' },
     {
       // 限制字节长度
-      validator: (
-        rule: unknown,
-        value: string,
-        callback: (err?: string | Error | undefined) => void,
-      ) => {
+      validator: (rule: unknown, value: string, callback: (err?: string | Error) => void) => {
         byteLengthValidator({
           value,
           callback,

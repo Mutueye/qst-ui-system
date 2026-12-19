@@ -1,5 +1,5 @@
 import { createPinia, setActivePinia } from 'pinia';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vite-plus/test';
 import { THEME_BASE_CLASS } from '@itshixun/qst-ui-system';
 import { useThemeStore } from '@/store/theme';
 

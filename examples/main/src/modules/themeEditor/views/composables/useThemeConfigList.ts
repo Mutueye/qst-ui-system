@@ -39,7 +39,7 @@ export const useThemeConfigList = (configKey: ThemeCategory) => {
   const configList = ref(getConfigDataList());
 
   watch(isDark, () => {
-    nextTick(() => (configList.value = getConfigDataList()));
+    void nextTick(() => (configList.value = getConfigDataList()));
   });
 
   return { configList };

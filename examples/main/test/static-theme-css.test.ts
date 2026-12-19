@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import postcss, { type AtRule } from 'postcss';
 import { createGenerator, presetUno } from 'unocss';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import {
   DEFAULT_NORMALIZE_CSS_LAYER,
   DayNightModeEnum,

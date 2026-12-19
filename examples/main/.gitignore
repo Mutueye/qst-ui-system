@@ -28,3 +28,4 @@ dist-ssr
 # Vitest related files
 __snapshots__/
 coverage/
+.vitest/

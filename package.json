@@ -15,9 +15,11 @@
   "author": "",
   "license": "ISC",
   "devDependencies": {
-    "simple-git-hooks": "^2.11.1"
+    "simple-git-hooks": "^2.11.1",
+    "vite-plus": "catalog:"
   },
   "simple-git-hooks": {
     "pre-commit": "pnpm -r --workspace-concurrency=1 lint"
-  }
+  },
+  "packageManager": "pnpm@12.30.1"
 }

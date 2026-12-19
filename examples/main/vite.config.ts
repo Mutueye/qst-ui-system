@@ -1,6 +1,6 @@
-/// <reference types="vitest" />
+/// <reference types="vite-plus/test" />
 
-import { defineConfig, loadEnv } from 'vite';
+import { defineConfig, loadEnv, lazyPlugins } from 'vite-plus';
 import * as path from 'path';
 import vue from '@vitejs/plugin-vue';
 import Unocss from 'unocss/vite';
@@ -16,7 +16,7 @@ import { qstUiThemeCss } from '@itshixun/qst-ui-system/vite';
 import { theme, uplusIconCollection } from './unocss.theme';
 
 const baseConfig = defineConfig({
-  plugins: [
+  plugins: lazyPlugins(() => [
     vue({
       template: {
         compilerOptions: {
@@ -47,7 +47,7 @@ const baseConfig = defineConfig({
       transformers: [transformerDirectives(), transformerVariantGroup()],
       theme,
     }),
-  ],
+  ]),
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
@@ -81,7 +81,7 @@ export default defineConfig(({ mode }) => {
 
   return {
     ...baseConfig,
-    build: { outDir: `../../dist/${process.env.npm_package_name}` },
+    build: { outDir: `../../dist/${process.env.npm_package_name ?? 'main'}` },
     base: `${process.env.VITE_APP_BASE_PATH}`,
     server: {
       open: true,

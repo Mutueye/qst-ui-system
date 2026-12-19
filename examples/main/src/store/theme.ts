@@ -49,13 +49,8 @@ export const useThemeStore = defineStore('persist', {
     };
   },
   persist: {
-    enabled: true,
-    strategies: [
-      {
-        key: LSThemeKey,
-        storage: localStorage,
-      },
-    ],
+    key: LSThemeKey,
+    storage: localStorage,
   },
   getters: {
     // 当前主题
@@ -72,7 +67,7 @@ export const useThemeStore = defineStore('persist', {
       setThemeVariables(themes);
       const nextThemeName = toggle
         ? themes[themes.length - 1]?.name
-        : themes.find((theme) => theme.name === this.currentThemeName)?.name ?? themes[0]?.name;
+        : (themes.find((theme) => theme.name === this.currentThemeName)?.name ?? themes[0]?.name);
       if (nextThemeName) {
         this.setCurrentThemeName(nextThemeName);
       }

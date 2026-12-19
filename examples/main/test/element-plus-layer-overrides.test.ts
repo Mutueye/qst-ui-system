@@ -1,5 +1,5 @@
 import postcss, { type AtRule, type Rule } from 'postcss';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { defaultThemeList, generateThemeCss } from '@itshixun/qst-ui-system';
 
 const getThemeLayerRules = (): Rule[] => {
