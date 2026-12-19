@@ -4,16 +4,8 @@ import { defineConfig, loadEnv, lazyPlugins } from 'vite-plus';
 import * as path from 'path';
 import vue from '@vitejs/plugin-vue';
 import Unocss from 'unocss/vite';
-import {
-  presetAttributify,
-  presetIcons,
-  presetUno,
-  transformerDirectives,
-  transformerVariantGroup,
-} from 'unocss';
 import { defaultThemeList } from '@itshixun/qst-ui-system/generator';
 import { qstUiThemeCss } from '@itshixun/qst-ui-system/vite';
-import { theme, uplusIconCollection } from './unocss.theme';
 
 const baseConfig = defineConfig({
   plugins: lazyPlugins(() => [
@@ -28,25 +20,8 @@ const baseConfig = defineConfig({
       },
     }),
     qstUiThemeCss({ themeList: defaultThemeList }),
-    Unocss({
-      presets: [
-        presetUno(),
-        presetAttributify(),
-        presetIcons({
-          scale: 1,
-          warn: true,
-          collections: {
-            uplus: uplusIconCollection,
-          },
-        }),
-      ],
-      // unocss can't render icon class dynamically, when adding menu icon class
-      // in route.meta.menuConfig, you must also add the icon class in safelist.
-      // TODO get icon name list from all route's meta.iconName
-      safelist: ['i-mdi-collage', 'i-mdi-form-textbox-password', 'i-mdi-clover'],
-      transformers: [transformerDirectives(), transformerVariantGroup()],
-      theme,
-    }),
+    // UnoCSS 配置位于 uno.config.ts，由插件自动加载
+    Unocss(),
   ]),
   resolve: {
     alias: {
