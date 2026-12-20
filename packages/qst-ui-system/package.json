@@ -67,7 +67,9 @@
     "lint:es:check": "eslint --debug",
     "lint:style:fix": "stylelint ./**/*.{vue,css,scss,html} --fix",
     "lint:style:check": "stylelint ./**/*.{vue,css,scss,html}",
-    "pub": "pnpm build && npm publish"
+    "pub": "pnpm build && npm publish",
+    "typecheck": "tsc --noEmit && tsc -p type-tests/tsconfig.node.json --noEmit && tsc -p type-tests/tsconfig.browser.json --noEmit",
+    "typecheck:dist": "tsc -p type-tests/tsconfig.dist.node.json --noEmit && tsc -p type-tests/tsconfig.dist.browser.json --noEmit"
   },
   "dependencies": {
     "color2k": "^2.0.3"

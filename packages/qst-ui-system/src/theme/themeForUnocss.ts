@@ -2,175 +2,302 @@ import { defaultThemeList } from './defaultThemeList';
 import { DayNightModeEnum, ThemeCategory, cssVarCodex } from './types';
 import type { ExtraColorConfig, UILib, UITheme } from './types';
 import { generateThemeCss } from './utils';
+import { assertValidNamespace, assertValidTokenKey } from './validation';
 
-// css变量配置项类型
-export type CssVarConfigType = Record<string, (string | CssVarConfigType)[]>;
+/** UnoCSS 主题配置的递归节点 */
 export interface ConfigList {
   [key: string]: ConfigList | string;
 }
 
-/** 主题变量配置的数组转换为unocss可用的数组: 例：颜色变量'extra-light'需要转换为{ extra: ['light'] } */
-const transformDashedVariables = (arr: string[]) => {
-  const objectKeysArrayObj: CssVarConfigType = {};
-  const result: (string | CssVarConfigType)[] = [];
-  arr.forEach((str) => {
-    const dashArray = str.split('-');
-    if (dashArray.length > 1) {
-      const key = dashArray.shift();
-      const val = transformDashedVariables(dashArray);
-      if (objectKeysArrayObj[key]) {
-        objectKeysArrayObj[key].push(...val);
-      } else {
-        objectKeysArrayObj[key] = val;
-        result.push({ [key]: objectKeysArrayObj[key] });
+/** 原始 CSS 变量配置项：字符串为 token 后缀，对象表示虚线名称产生的嵌套分组 */
+export type CssVarEntry = string | Record<string, CssVarEntry[]>;
+
+/** 保持向后兼容的 CSS 变量配置表类型 */
+export type CssVarConfigType = Record<string, CssVarEntry[]>;
+
+/** 主色名称联合类型 */
+export type UnocssMainColorName = (typeof cssVarCodex)[ThemeCategory.Color][number];
+
+/** 单个主色对应的 UnoCSS 颜色尺度 */
+export interface UnocssColorScale {
+  DEFAULT: string;
+  light: Record<number, string>;
+  dark: Record<number, string>;
+}
+
+/** UnoCSS 中 6 个主题主色的映射 */
+export type UnocssMainColors = {
+  [K in UnocssMainColorName]: UnocssColorScale;
+};
+
+/** `generateUnocssTheme` 返回的 UnoCSS 主题配置 */
+export interface GeneratedUnocssTheme {
+  width: Record<string, string>;
+  height: Record<string, string>;
+  maxWidth: Record<string, string>;
+  maxHeight: Record<string, string>;
+  minWidth: Record<string, string>;
+  minHeight: Record<string, string>;
+  inlineSize: Record<string, string>;
+  blockSize: Record<string, string>;
+  maxInlineSize: Record<string, string>;
+  maxBlockSize: Record<string, string>;
+  minInlineSize: Record<string, string>;
+  minBlockSize: Record<string, string>;
+  lineHeight: Record<string, string>;
+  spacing: Record<string, string>;
+  borderRadius: Record<string, string>;
+  colors: UnocssMainColors & {
+    theme: string;
+    text: ConfigList;
+    bg: ConfigList;
+    border: ConfigList;
+    fill: ConfigList;
+    extra: ExtraColorConfig;
+  };
+  fontSize: Record<string, string>;
+}
+
+const mergeCssVarEntries = (target: CssVarEntry[], source: readonly CssVarEntry[]): void => {
+  for (const entry of source) {
+    if (typeof entry === 'string') {
+      if (!target.includes(entry)) {
+        target.push(entry);
       }
-    } else {
-      result.push(str);
+      continue;
     }
-  });
+
+    for (const [group, nestedEntries] of Object.entries(entry)) {
+      const existingEntry = target.find(
+        (targetEntry): targetEntry is Record<string, CssVarEntry[]> =>
+          typeof targetEntry !== 'string' && group in targetEntry
+      );
+      const existingEntries = existingEntry?.[group];
+      if (existingEntries) {
+        mergeCssVarEntries(existingEntries, nestedEntries);
+      } else {
+        target.push({ [group]: [...nestedEntries] });
+      }
+    }
+  }
+};
+
+/** 主题变量配置的数组转换为 UnoCSS 可用的嵌套数组：例如 `'extra-light'` 转为 `{ extra: ['light'] }` */
+const transformDashedVariables = (tokens: readonly string[]): CssVarEntry[] => {
+  const result: CssVarEntry[] = [];
+  for (const token of tokens) {
+    const parts = token.split('-');
+    if (parts.length === 1) {
+      if (!result.includes(token)) {
+        result.push(token);
+      }
+      continue;
+    }
+
+    const [group, ...remainingParts] = parts;
+    if (!group) {
+      continue;
+    }
+    mergeCssVarEntries(result, [{ [group]: transformDashedVariables([remainingParts.join('-')]) }]);
+  }
   return result;
 };
 
-/** Get css var config from cssVarCodex */
-const getConfigFromCodex = () => {
-  const config: CssVarConfigType = {};
-  for (const key in cssVarCodex) {
-    if (key.includes('color')) {
-      config[key] = transformDashedVariables(cssVarCodex[key]);
-    } else {
-      config[key] = cssVarCodex[key];
+/** 递归生成 CSS 变量配置列表，支持虚线 token 的嵌套分组 */
+const buildCssVarList = (
+  entries: readonly CssVarEntry[],
+  namespacePrefix: string,
+  keyPrefix: string,
+  generateNegative: boolean
+): ConfigList => {
+  const list: ConfigList = {};
+  for (const entry of entries) {
+    if (typeof entry === 'string') {
+      const isDefault = entry === 'DEFAULT';
+      const configKey = isDefault ? keyPrefix || 'DEFAULT' : keyPrefix ? `${keyPrefix}-${entry}` : entry;
+      const cssVarStr = isDefault ? `var(${namespacePrefix})` : `var(${namespacePrefix}-${entry})`;
+      list[configKey] = cssVarStr;
+      if (generateNegative) {
+        list[`${configKey}-negative`] = `calc(-1 * ${cssVarStr})`;
+      }
+      continue;
+    }
+
+    for (const [group, nestedEntries] of Object.entries(entry)) {
+      const groupKey = keyPrefix ? `${keyPrefix}-${group}` : group;
+      list[groupKey] = buildCssVarList(nestedEntries, `${namespacePrefix}-${group}`, '', generateNegative);
     }
   }
-  return config;
+  return list;
 };
 
-// 主题配置css变量对照表
-// {
-//   color: ['primary', 'success', 'warning', 'danger', 'error', 'info'],
-//   'text-color': ['primary', 'regular', 'secondary', 'placeholder', 'disabled'],
-//   'bg-color': ['DEFAULT', 'overlay', 'page', 'secondary'],
-//   'border-color': ['DEFAULT', 'light', 'lighter', { extra: ['light'] }, 'dark', 'darker'],
-//   'fill-color': ['DEFAULT', 'light', 'lighter', { extra: ['light'] }, 'dark', 'darker', 'blank'],
-//   'border-radius': ['base', 'small', 'round', 'circle'],
-//   // 'box-shadow': ['DEFAULT', 'light', 'lighter', 'dark'],
-//   space: ['xxxs', 'xxs', 'xs', 'sm', 'md', 'DEFAULT', 'lg', 'xl', 'xxl', 'xxxl'],
-//   'font-size': ['extra-small', 'small', 'base', 'medium', 'large', 'extra-large'],
-//   'component-size': ['small', 'DEFAULT', 'large'],
-// };
-/** css变量配置表，例上述注释这样 */
-const cssVarConfig: CssVarConfigType = getConfigFromCodex();
-
-// 生成主题色变量配置表
-const generateMainColors = (namespace: string) => {
-  const colors: Record<string, unknown> = {};
-  cssVarConfig.color.forEach((colorType) => {
-    colors[colorType as string] = { DEFAULT: `var(${namespace}-color-${colorType})` };
-    const mixModes = ['light', 'dark'];
-    mixModes.forEach((mixMode) => {
-      const subColors: Record<number, string> = {};
-      for (let i = 1; i < 10; i++) {
-        subColors[i] = `var(${namespace}-color-${colorType}-${mixMode}-${i})`;
-      }
-      colors[colorType as string][mixMode] = subColors;
-    });
-  });
-  return colors;
+/**
+ * 生成 CSS 变量配置列表。
+ *
+ * 支持以虚线分隔的 token 后缀，例如 `extra-light` 会生成
+ * `{ extra: { light: 'var(--el-border-color-extra-light)' } }`。
+ */
+export const generateCssVarEntries = (
+  tokens: readonly string[],
+  options: {
+    /** CSS 变量命名空间，例如 `--el` */
+    namespace: string;
+    /** 变量分类 key，例如 `ThemeCategory.BorderColor` */
+    key: ThemeCategory;
+    /** 可选，给 UnoCSS 主题配置项的 key 附加前缀 */
+    keyPrefix?: string;
+    /** 是否生成负值变量 */
+    generateNegative?: boolean;
+  }
+): ConfigList => {
+  const { namespace, key, keyPrefix = '', generateNegative = false } = options;
+  assertValidNamespace(namespace);
+  if (!Object.values(ThemeCategory).includes(key)) {
+    throw new TypeError(`Invalid CSS variable category key "${String(key)}".`);
+  }
+  for (const token of tokens) {
+    assertValidTokenKey(token, 'CSS variable token');
+  }
+  const entries = key.includes('color') ? transformDashedVariables(tokens) : tokens;
+  return buildCssVarList(entries, `${namespace}-${key}`, keyPrefix, generateNegative);
 };
 
-// 根据类型生成对应的css变量配置列表
+/** 根据类型生成对应的 CSS 变量配置列表 */
 const generateCssVarFromConfig = ({
   key,
   namespace,
   keyPrepend = '',
   generateNegative = false,
 }: {
-  /** 变量配置表对应的索引key，比如 color / text-color / spacing 等 */
-  key: string;
-  /** css变量命名空间，默认'--el' */
+  /** 变量配置表对应的索引 key，比如 color / text-color / spacing 等 */
+  key: ThemeCategory;
+  /** CSS 变量命名空间，默认 `--el` */
   namespace: string;
-  /** 可选，给unocss主题配置项的key附加前缀，比如width配置中，增加'spacing前缀'，生成 { ..., 'spacing-xl': '--el-spacing-xl', ...} */
+  /** 可选，给 UnoCSS 主题配置项的 key 附加前缀 */
   keyPrepend?: string;
   /** 是否生成负值变量 */
   generateNegative?: boolean;
-}) => {
-  const list: ConfigList = {};
-  const targetConfigSource = cssVarConfig[key];
-  if (targetConfigSource) {
-    targetConfigSource.forEach((type) => {
-      if (typeof type === 'string') {
-        let configKey = keyPrepend ? keyPrepend + '-' + type : type;
-        let cssVarStr = `var(${namespace}-${key}-${type})`;
-        if (type === 'DEFAULT') {
-          configKey = keyPrepend ? keyPrepend : type;
-          cssVarStr = `var(${namespace}-${key})`;
-        }
-        list[configKey] = cssVarStr;
-        if (generateNegative) list[`${configKey}-negative`] = `calc(-1 * ${cssVarStr})`;
-      } else {
-        const subKey = Object.keys(type as CssVarConfigType)[0];
-        list[keyPrepend ? keyPrepend + '-' + subKey : subKey] = generateCssVarFromConfig({
-          key: subKey,
-          namespace: `${namespace}-${key}`,
-          generateNegative,
-        });
-      }
-    });
-  }
-
-  return list;
+}): ConfigList => {
+  return generateCssVarEntries(cssVarCodex[key], {
+    namespace,
+    key,
+    keyPrefix: keyPrepend,
+    generateNegative,
+  });
 };
 
-const getDefaultSizes = (namespace: string) => {
-  return {
-    ...generateCssVarFromConfig({
-      key: 'spacing',
+/** 将已知为扁平结构的配置列表压平为 Record<string, string> */
+const flattenConfigList = (list: ConfigList): Record<string, string> => {
+  const result: Record<string, string> = {};
+  for (const [key, value] of Object.entries(list)) {
+    if (typeof value === 'string') {
+      result[key] = value;
+    }
+  }
+  return result;
+};
+
+/** 生成间距和组件尺寸变量配置 */
+const getDefaultSizes = (namespace: string): Record<string, string> => ({
+  ...flattenConfigList(
+    generateCssVarFromConfig({
+      key: ThemeCategory.Spacing,
       namespace,
       keyPrepend: 'spacing',
       generateNegative: true,
-    }),
-    ...generateCssVarFromConfig({
-      key: 'component-size',
+    })
+  ),
+  ...flattenConfigList(
+    generateCssVarFromConfig({
+      key: ThemeCategory.ComponentSize,
       namespace,
       keyPrepend: 'component-size',
       generateNegative: true,
-    }),
-    // header: '72px',
-    // 'left-menu': '300px',
+    })
+  ),
+});
+
+/** 生成单个主色的 UnoCSS 颜色尺度 */
+const createMainColorScale = (namespace: string, colorType: UnocssMainColorName): UnocssColorScale => {
+  const makeLevels = (mode: DayNightModeEnum): Record<number, string> => {
+    const levels: Record<number, string> = {};
+    for (let level = 1; level < 10; level++) {
+      levels[level] = `var(${namespace}-color-${colorType}-${mode}-${level})`;
+    }
+    return levels;
+  };
+
+  return {
+    DEFAULT: `var(${namespace}-color-${colorType})`,
+    light: makeLevels(DayNightModeEnum.light),
+    dark: makeLevels(DayNightModeEnum.dark),
   };
 };
 
-export const generateExtraColors = (option: { namespace?: string; configkey?: string; configs: ExtraColorConfig }) => {
+/** 生成主题色变量配置表 */
+const generateMainColors = (namespace: string): UnocssMainColors => ({
+  primary: createMainColorScale(namespace, 'primary'),
+  secondary: createMainColorScale(namespace, 'secondary'),
+  success: createMainColorScale(namespace, 'success'),
+  warning: createMainColorScale(namespace, 'warning'),
+  danger: createMainColorScale(namespace, 'danger'),
+  info: createMainColorScale(namespace, 'info'),
+});
+
+/**
+ * 生成 UnoCSS 可用的额外颜色映射。
+ *
+ * @param option.namespace CSS 变量命名空间，默认 `--el`
+ * @param option.configkey 额外颜色变量分类名，默认 `extra-color`
+ * @param option.configs 额外颜色 key 映射；只读取 key
+ */
+export const generateExtraColors = (option: {
+  namespace?: string;
+  configkey?: string;
+  configs: ExtraColorConfig;
+}): ExtraColorConfig => {
   const { namespace = '--el', configkey = 'extra-color', configs } = option;
+  assertValidNamespace(namespace);
+  assertValidTokenKey(configkey, 'configkey');
   const result: ExtraColorConfig = {};
-  Object.keys(configs).forEach((key) => {
+  for (const key of Object.keys(configs)) {
+    assertValidTokenKey(key, 'extra color key');
     result[key] = `var(${namespace}-${configkey}-${key})`;
-  });
+  }
   return result;
 };
 
+/** 收集所有主题 light/dark 配置中的额外颜色 key，并合并显式补充项 */
 const collectExtraColorConfig = (themeList: UITheme[], extraColorConfig?: ExtraColorConfig): ExtraColorConfig => {
   const keys = new Set<string>();
-  themeList.forEach((theme) => {
-    Object.values(DayNightModeEnum).forEach((mode) => {
-      const config = theme.config?.[mode]?.[ThemeCategory.ExtraColor];
+  for (const theme of themeList) {
+    for (const mode of Object.values(DayNightModeEnum)) {
+      const config = theme.config[mode]?.[ThemeCategory.ExtraColor];
       if (config) {
-        Object.keys(config).forEach((key) => keys.add(key));
+        for (const key of Object.keys(config)) {
+          assertValidTokenKey(key, 'extra color key');
+          keys.add(key);
+        }
       }
-    });
-  });
+    }
+  }
   if (extraColorConfig) {
-    Object.keys(extraColorConfig).forEach((key) => keys.add(key));
+    for (const key of Object.keys(extraColorConfig)) {
+      assertValidTokenKey(key, 'extra color key');
+      keys.add(key);
+    }
   }
 
   const result: ExtraColorConfig = {};
-  keys.forEach((key) => {
+  for (const key of keys) {
     result[key] = extraColorConfig?.[key] ?? '';
-  });
+  }
   return result;
 };
 
+/** `generateUnocssTheme` 的选项 */
 export interface GenerateUnocssThemeOptions {
-  /** CSS 变量命名空间，默认 --el */
+  /** CSS 变量命名空间，默认 `--el` */
   namespace?: string;
   /** 主题列表；自动收集各主题 light/dark ThemeConfig 中的 extra-color key */
   themeList?: UITheme[];
@@ -178,18 +305,26 @@ export interface GenerateUnocssThemeOptions {
   extraColorConfig?: ExtraColorConfig;
 }
 
-// theme配置示例。默认theme配置详见unocss源码：
-// https://github.com/unocss/unocss/tree/main/packages/preset-mini/src/_theme
+/**
+ * 生成 UnoCSS 主题配置。
+ *
+ * 兼容旧调用 `generateUnocssTheme('--el', extraColorConfig)`，
+ * 也支持 `generateUnocssTheme({ namespace, themeList, extraColorConfig })`。
+ */
 export const generateUnocssTheme = (
   optionsOrNamespace: string | GenerateUnocssThemeOptions = '--el',
   legacyExtraColorConfig?: ExtraColorConfig
-) => {
+): GeneratedUnocssTheme => {
   const options: GenerateUnocssThemeOptions =
     typeof optionsOrNamespace === 'string'
-      ? { namespace: optionsOrNamespace, extraColorConfig: legacyExtraColorConfig }
+      ? {
+          namespace: optionsOrNamespace,
+          ...(legacyExtraColorConfig !== undefined ? { extraColorConfig: legacyExtraColorConfig } : {}),
+        }
       : optionsOrNamespace;
   const { namespace = '--el', themeList = defaultThemeList, extraColorConfig } = options;
-  const defaultSizes = getDefaultSizes(namespace) as Record<string, string>;
+  assertValidNamespace(namespace);
+  const defaultSizes = getDefaultSizes(namespace);
   const extraColors = collectExtraColorConfig(themeList, extraColorConfig);
   return {
     width: defaultSizes,
@@ -206,60 +341,25 @@ export const generateUnocssTheme = (
     minBlockSize: defaultSizes,
     lineHeight: defaultSizes,
     spacing: defaultSizes,
-
-    // boxShadow: {
-    //   // 示例
-    //   none: 'none',
-    //   sm: '0 1px 2px 0 rgb(0 0 0 / 5%)',
-    //   DEFAULT: '0 1px 3px 0 rgb(0 0 0 / 5%), 0 1px 2px 0 rgb(0 0 0 / 2%)',
-    //   md: '0 4px 6px -1px rgb(0 0 0 / 7%), 0 2px 4px -1px rgb(0 0 0 / 6%)',
-    //   lg: '0 10px 15px -3px rgb(0 0 0 / 10%), 0 4px 6px -2px rgb(0 0 0 / 5%)',
-    //   xl: '0 20px 25px -5px rgb(0 0 0 / 10%), 0 10px 10px -5px rgb(0 0 0 / 4%)',
-    //   ...generateCssVarFromConfig(cssVarConfig, 'box-shadow', namespace),
-    // },
-
-    // 如果自定义breakpoints，会覆盖默认配置，而不是像其他一样合并默认配置
-    // 断点由各自的项目根据需求来配置
-    // breakpoints: {
-    //   sm: '640px',
-    //   md: '768px',
-    //   lg: '1024px',
-    //   xl: '1280px',
-    //   xxl: '1536px',
-    // },
-    borderRadius: {
-      // none: '0',
-      // xs: '2px',
-      // sm: '4px',
-      // md: '6px',
-      // lg: '8px',
-      // xl: '10px',
-      // xxl: '12px',
-      // full: '9999px',
-      ...(generateCssVarFromConfig({ key: 'border-radius', namespace }) as Record<string, string>),
-    },
+    borderRadius: flattenConfigList(generateCssVarFromConfig({ key: ThemeCategory.BorderRadius, namespace })),
     colors: {
       theme: `var(${namespace}-color-primary)`,
       ...generateMainColors(namespace),
-      text: generateCssVarFromConfig({ key: 'text-color', namespace }),
-      bg: generateCssVarFromConfig({ key: 'bg-color', namespace }),
-      border: generateCssVarFromConfig({ key: 'border-color', namespace }),
-      fill: generateCssVarFromConfig({ key: 'fill-color', namespace }),
+      text: generateCssVarFromConfig({ key: ThemeCategory.TextColor, namespace }),
+      bg: generateCssVarFromConfig({ key: ThemeCategory.BgColor, namespace }),
+      border: generateCssVarFromConfig({ key: ThemeCategory.BorderColor, namespace }),
+      fill: generateCssVarFromConfig({ key: ThemeCategory.FillColor, namespace }),
       extra: generateExtraColors({ configs: extraColors, namespace }),
     },
-    // fontFamily: {
-    //   main: 'PingFang SC, Microsoft YaHei, Hiragino Sans GB, SimSun, sans-serif',
-    // },
-    fontSize: {
-      ...(generateCssVarFromConfig({ key: 'font-size', namespace }) as Record<string, string>),
-    },
+    fontSize: flattenConfigList(generateCssVarFromConfig({ key: ThemeCategory.FontSize, namespace })),
   };
 };
 
+/** `qstUiPreset` 的选项 */
 export interface QstUiUnoPresetOptions {
   /** 构建期主题列表，默认使用 defaultThemeList */
   themeList?: UITheme[];
-  /** CSS 变量命名空间，默认 --el */
+  /** CSS 变量命名空间，默认 `--el` */
   namespace?: string;
   /** 是否包含 normalize/reset 样式 */
   cssReset?: boolean;
@@ -271,13 +371,15 @@ export interface QstUiUnoPresetOptions {
   extraColorConfig?: ExtraColorConfig;
 }
 
+/** UnoCSS preflight 结构 */
 export interface QstUiUnoPreflight {
   getCSS: () => string;
 }
 
+/** UnoCSS preset 结构 */
 export interface QstUiUnoPreset {
   name: string;
-  theme: ReturnType<typeof generateUnocssTheme>;
+  theme: GeneratedUnocssTheme;
   preflights: QstUiUnoPreflight[];
 }
 
@@ -286,16 +388,20 @@ export const qstUiPreset = (options: QstUiUnoPresetOptions = {}): QstUiUnoPreset
   const { themeList = defaultThemeList, namespace = '--el', cssReset, uiLibs, cssLayer, extraColorConfig } = options;
   return {
     name: 'qst-ui-system',
-    theme: generateUnocssTheme({ namespace, themeList, extraColorConfig }),
+    theme: generateUnocssTheme({
+      namespace,
+      themeList,
+      ...(extraColorConfig !== undefined ? { extraColorConfig } : {}),
+    }),
     preflights: [
       {
         getCSS: () =>
           generateThemeCss({
             themeList,
             namespace,
-            cssReset,
-            uiLibs,
-            cssLayer,
+            ...(cssReset !== undefined ? { cssReset } : {}),
+            ...(uiLibs !== undefined ? { uiLibs } : {}),
+            ...(cssLayer !== undefined ? { cssLayer } : {}),
           }).css,
       },
     ],

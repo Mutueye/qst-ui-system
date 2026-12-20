@@ -6,10 +6,35 @@ import {
   generateThemeVariableStyles,
   wrapThemeStyles,
 } from './utils';
-import { DayNightModeEnum, ThemeOption, cssVarCodex, UITheme } from './types';
+import { DayNightModeEnum, ThemeCategory, cssVarCodex } from './types';
+import type { ThemeConfig, ThemeOption, ThemeTargetElement, UITheme } from './types';
+import { assertValidThemeConfig, assertValidThemeOption, assertValidThemeName } from './validation';
 
 const DEFAULT_STYLE_TAG_ID = 'qst_theme_styles';
 const DEFAULT_THEME_STORAGE_KEY = 'qst-ui-system:theme';
+
+const cloneThemeConfig = (config: ThemeConfig): ThemeConfig => ({
+  [ThemeCategory.Color]: { ...config[ThemeCategory.Color] },
+  [ThemeCategory.TextColor]: { ...config[ThemeCategory.TextColor] },
+  [ThemeCategory.BgColor]: { ...config[ThemeCategory.BgColor] },
+  [ThemeCategory.BorderColor]: { ...config[ThemeCategory.BorderColor] },
+  [ThemeCategory.FillColor]: { ...config[ThemeCategory.FillColor] },
+  [ThemeCategory.ExtraColor]: { ...config[ThemeCategory.ExtraColor] },
+  [ThemeCategory.BorderRadius]: { ...config[ThemeCategory.BorderRadius] },
+  [ThemeCategory.Spacing]: { ...config[ThemeCategory.Spacing] },
+  [ThemeCategory.FontSize]: { ...config[ThemeCategory.FontSize] },
+  [ThemeCategory.ComponentSize]: { ...config[ThemeCategory.ComponentSize] },
+});
+
+const cloneTheme = (theme: UITheme): UITheme => ({
+  name: theme.name,
+  config: {
+    [DayNightModeEnum.light]: cloneThemeConfig(theme.config[DayNightModeEnum.light]),
+    [DayNightModeEnum.dark]: cloneThemeConfig(theme.config[DayNightModeEnum.dark]),
+  },
+});
+
+const cloneThemeList = (themeList: readonly UITheme[]): UITheme[] => themeList.map(cloneTheme);
 
 const defaultThemeOption: ThemeOption = {
   namespace: '--el',
@@ -20,17 +45,20 @@ const defaultThemeOption: ThemeOption = {
   cssLayer: DEFAULT_CSS_LAYER,
   persistTheme: true,
   themeStorageKey: DEFAULT_THEME_STORAGE_KEY,
-  autoResetStyleInjection: false,
   styleMode: 'runtime',
 };
 
+/** 当前生效的主题列表；运行时使用内部副本，避免污染调用方主题对象 */
 export const currentThemeList: UITheme[] = [];
+
+/** 当前生效的主题选项 */
 export const currentThemeOption: ThemeOption = {
   ...defaultThemeOption,
-  themeList: [...defaultThemeList],
+  themeList: cloneThemeList(defaultThemeList),
 };
 
 let styleInjectionObserver: MutationObserver | null = null;
+let hasInitializedTheme = false;
 
 const assignDefinedOption = (target: ThemeOption, source?: ThemeOption) => {
   if (!source) return;
@@ -53,15 +81,30 @@ const resolveAutoResetStyleInjection = (option: ThemeOption) => {
   return cssLayer === false;
 };
 
-const getHeadElement = () => document.head || document.getElementsByTagName('head')[0];
+const replaceCurrentThemeOption = (nextOption: ThemeOption) => {
+  (Object.keys(currentThemeOption) as Array<keyof ThemeOption>).forEach((key) => {
+    delete currentThemeOption[key];
+  });
+  assignDefinedOption(currentThemeOption, nextOption);
+};
+
+const getHeadElement = (): HTMLHeadElement | undefined => document.head || document.getElementsByTagName('head')[0];
 
 const getThemeStyleElement = () => {
   const styleTagId = currentThemeOption.styleTagId ?? DEFAULT_STYLE_TAG_ID;
-  let styleEl = document.getElementById(styleTagId) as HTMLStyleElement | null;
+  const existingEl = document.getElementById(styleTagId);
+  if (existingEl && existingEl.tagName && existingEl.tagName.toLowerCase() !== 'style') {
+    throw new TypeError(`Cannot inject theme styles: element with id "${styleTagId}" is not a <style> element.`);
+  }
+  let styleEl = existingEl as HTMLStyleElement | null;
   if (!styleEl) {
+    const headEl = getHeadElement();
+    if (!headEl) {
+      throw new Error('Cannot inject theme styles: document head is unavailable.');
+    }
     styleEl = document.createElement('style');
     styleEl.id = styleTagId;
-    getHeadElement().appendChild(styleEl);
+    headEl.appendChild(styleEl);
   }
   styleEl.dataset.qstThemeRuntime = 'true';
   if (currentThemeOption.styleNonce) {
@@ -121,7 +164,7 @@ const persistThemeName = (themeName: string, option: ThemeOption) => {
   }
 };
 
-const resolveTargetElements = (option: ThemeOption): HTMLElement[] => {
+const resolveTargetElements = (option: ThemeOption): ThemeTargetElement[] => {
   if (Array.isArray(option.targetEl)) return option.targetEl;
   if (option.targetEl) return [option.targetEl];
   if (typeof document === 'undefined') return [];
@@ -149,13 +192,9 @@ const resolveInitialThemeName = (option: ThemeOption, persistedThemeName: string
   if (existingThemeName) {
     return existingThemeName;
   }
-  if (
-    typeof option.initialThemeIndex === 'number' &&
-    option.initialThemeIndex >= 0 &&
-    option.initialThemeIndex < currentThemeList.length
-  ) {
-    return currentThemeList[option.initialThemeIndex].name;
-  }
+  const initialTheme =
+    typeof option.initialThemeIndex === 'number' ? currentThemeList[option.initialThemeIndex] : undefined;
+  if (initialTheme) return initialTheme.name;
   return currentThemeList[0]?.name ?? null;
 };
 
@@ -174,42 +213,59 @@ const removePreviousStyleElement = (previousStyleTagId: string | undefined) => {
   const styleTagChanged = previousStyleTagId !== nextStyleTagId;
   const switchingToStatic =
     currentThemeOption.styleMode === 'static' && previousStyleEl.dataset.qstThemeRuntime === 'true';
-  if (styleTagChanged || switchingToStatic) {
+  if (previousStyleEl.dataset.qstThemeRuntime === 'true' && (styleTagChanged || switchingToStatic)) {
     previousStyleEl.remove();
   }
 };
 
 /**
- * 初始化QstUI：初始化样式，注入样式，设置默认主题
- * @param option {ThemeOption} UI主题选项
+ * 初始化 QstUI：准备选项、注入样式并设置初始主题。
+ *
+ * static 模式不创建初始全量 `<style>`，仅同步主题列表和主题 class。
+ *
+ * @param option UI 主题选项
  */
 export const initQstTheme = (option?: ThemeOption) => {
   const previousStyleTagId = currentThemeOption.styleTagId;
+  const previousTargets = hasInitializedTheme ? resolveTargetElements(currentThemeOption) : [];
+  const previousThemeNames = new Set<string>();
+  if (hasInitializedTheme) {
+    for (const theme of currentThemeList) previousThemeNames.add(theme.name);
+    if (currentThemeOption.currentThemeName) {
+      previousThemeNames.add(currentThemeOption.currentThemeName);
+    }
+  }
+
   const nextOption: ThemeOption = {
     ...defaultThemeOption,
-    themeList: [...defaultThemeList],
+    themeList: cloneThemeList(defaultThemeList),
   };
   assignDefinedOption(nextOption, option);
+  if (option?.themeList !== undefined) {
+    nextOption.themeList = cloneThemeList(option.themeList);
+  }
   nextOption.autoResetStyleInjection = resolveAutoResetStyleInjection(nextOption);
+  assertValidThemeOption(nextOption);
 
-  // Reset the module-level option for predictable repeated initialization.
-  (Object.keys(currentThemeOption) as Array<keyof ThemeOption>).forEach((key) => {
-    delete currentThemeOption[key];
-  });
-  assignDefinedOption(currentThemeOption, nextOption);
+  replaceCurrentThemeOption(nextOption);
 
   removePreviousStyleElement(previousStyleTagId);
 
   if (currentThemeOption.styleMode === 'static') {
     syncCurrentThemeList();
   } else {
-    // Reuse an existing style tag and inject theme css var styles.
-    getThemeStyleElement();
     injectThemeStyle();
   }
 
   const persistedThemeName = readPersistedThemeName(currentThemeOption);
   const initialThemeName = resolveInitialThemeName(currentThemeOption, persistedThemeName);
+  for (const target of previousTargets) {
+    for (const themeName of previousThemeNames) {
+      if (themeName !== initialThemeName && target.classList.contains(themeName)) {
+        target.classList.remove(themeName);
+      }
+    }
+  }
   if (initialThemeName) {
     setThemeClassByName(initialThemeName);
   }
@@ -219,6 +275,7 @@ export const initQstTheme = (option?: ThemeOption) => {
   } else {
     disconnectAutoStyleInjection();
   }
+  hasInitializedTheme = true;
 };
 
 /**
@@ -248,6 +305,7 @@ export const autoStyleInjection = () => {
   if (typeof document === 'undefined' || typeof MutationObserver === 'undefined' || !document.head) return;
 
   const headEl = document.head;
+  const styleTagId = currentThemeOption.styleTagId ?? DEFAULT_STYLE_TAG_ID;
   styleInjectionObserver = new MutationObserver((mutationsList) => {
     let needReinject = false;
     for (const mutation of mutationsList) {
@@ -255,7 +313,7 @@ export const autoStyleInjection = () => {
       mutation.addedNodes.forEach((node) => {
         if (node.nodeType !== Node.ELEMENT_NODE) return;
         const nodeEl = node as HTMLElement;
-        if (nodeEl.id === currentThemeOption.styleTagId) return;
+        if (nodeEl.id === styleTagId) return;
         if (nodeEl.tagName.toLowerCase() === 'style') {
           needReinject = true;
         } else if (nodeEl.tagName.toLowerCase() === 'link') {
@@ -274,13 +332,22 @@ export const autoStyleInjection = () => {
 };
 
 /**
- * 在header中插入style标签，生成根据传入的option生成的样式
- * @param option {ThemeOption} UI主题选项
+ * 生成主题样式并写入 `<head>` 中的 style 标签。
+ *
+ * static 模式只注入主题变量覆盖；runtime 模式注入完整主题样式。
+ *
+ * @param option UI 主题选项更新
  */
 export const injectThemeStyle = (option?: ThemeOption) => {
+  const nextOption: ThemeOption = { ...currentThemeOption };
   if (option) {
-    assignDefinedOption(currentThemeOption, option);
+    assignDefinedOption(nextOption, option);
+    if (option.themeList !== undefined) {
+      nextOption.themeList = cloneThemeList(option.themeList);
+    }
   }
+  assertValidThemeOption(nextOption);
+  replaceCurrentThemeOption(nextOption);
   syncCurrentThemeList();
 
   const styleEl = getThemeStyleElement();
@@ -298,13 +365,14 @@ export const injectThemeStyle = (option?: ThemeOption) => {
  * 更新主题色，并重新注入样式
  * @param themeName 主题名称
  * @param mode 模式 light / dark
- * @param color 主题色 Record<"primary" | "success" | "warning" | "danger" | "info", string>
+ * @param color 可更新的主题色 token；未传字段保持原值
  */
 export const updateThemeColor = (
   themeName: string,
   mode: DayNightModeEnum,
   color: Partial<Record<(typeof cssVarCodex)['color'][number], string>>
 ) => {
+  assertValidThemeConfig({ [ThemeCategory.Color]: color }, 'color');
   const theme = currentThemeList.find((item) => item.name === themeName);
   if (theme && theme.config[mode]) {
     Object.assign(theme.config[mode].color, color);
@@ -312,7 +380,7 @@ export const updateThemeColor = (
   injectThemeStyle();
 };
 
-const applyThemeClass = (themeName: string, targetEl: HTMLElement) => {
+const applyThemeClass = (themeName: string, targetEl: ThemeTargetElement) => {
   const classNames = new Set(currentThemeList.map((theme) => theme.name));
   if (currentThemeOption.currentThemeName) {
     classNames.add(currentThemeOption.currentThemeName);
@@ -333,12 +401,14 @@ const applyThemeClass = (themeName: string, targetEl: HTMLElement) => {
 };
 
 /**
- * 根据传入的主题名称切换主题
- * @param themeName {string} 主题名称
- * @param targetEl {HTMLElement} 可选，指定目标元素，默认使用ThemeOption.targetEl或html
- * @returns boolean 设置成功返回true，否则返回false
+ * 根据传入的主题名称切换主题。
+ *
+ * @param themeName 主题名称
+ * @param targetEl 可选，指定目标元素，默认使用ThemeOption.targetEl或html
+ * @returns 设置成功返回 true，否则返回 false
  */
-export const setThemeClassByName = (themeName: string, targetEl?: HTMLElement) => {
+export const setThemeClassByName = (themeName: string, targetEl?: ThemeTargetElement) => {
+  assertValidThemeName(themeName);
   const themeIndex = currentThemeList.findIndex((theme) => theme.name === themeName);
   if (themeIndex === -1) return false;
 
@@ -352,12 +422,12 @@ export const setThemeClassByName = (themeName: string, targetEl?: HTMLElement) =
 };
 
 /**
- * 根据传入的主题序号切换主题（兼容旧API，持久化仍按名称进行）
+ * 根据传入的主题序号切换主题（兼容旧 API，持久化仍按名称进行）。
+ *
  * @deprecated 请使用 setThemeClassByName
- * @param themeIndex {number} 主题列表中的序号
- * @returns void
+ * @param themeIndex 主题列表中的序号
  */
-export const setThemeClassByIndex = (themeIndex: number, targetEl?: HTMLElement) => {
+export const setThemeClassByIndex = (themeIndex: number, targetEl?: ThemeTargetElement) => {
   if (!Number.isInteger(themeIndex) || themeIndex < 0 || themeIndex >= currentThemeList.length) return;
   const themeName = currentThemeList[themeIndex]?.name;
   if (!themeName) return;
@@ -365,12 +435,13 @@ export const setThemeClassByIndex = (themeIndex: number, targetEl?: HTMLElement)
 };
 
 /**
- * 给指定的Dom元素切换日/夜模式样式
- * @param {DayNightModeEnum} mode 要切换到的模式
- * @param {HTMLElement} targetEl 目标dom元素，通常不传默认为html元素，即给整个页面切换模式
+ * 给指定 DOM 元素切换日/夜模式样式。
+ *
+ * @param mode 要切换到的模式
+ * @param targetEl 目标 DOM 元素，通常不传默认为 html 元素，即给整个页面切换模式
  */
-export const toggleDayNightMode = (mode: DayNightModeEnum, targetEl?: HTMLElement) => {
-  const applyMode = (el: HTMLElement) => {
+export const toggleDayNightMode = (mode: DayNightModeEnum, targetEl?: ThemeTargetElement) => {
+  const applyMode = (el: ThemeTargetElement) => {
     if (mode === DayNightModeEnum.dark && !el.classList.contains(DayNightModeEnum.dark)) {
       el.classList.add(DayNightModeEnum.dark);
     } else if (mode === DayNightModeEnum.light && el.classList.contains(DayNightModeEnum.dark)) {

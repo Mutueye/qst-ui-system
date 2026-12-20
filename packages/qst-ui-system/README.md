@@ -52,6 +52,8 @@ initQstTheme({
 
 不传 `themeList` 时使用内置 `defaultThemeList`（athena、uplus、purple）。不传 `targetEl` 时主题 class 默认挂载到 `<html>`。
 
+`themeList` 会在初始化和动态注入时克隆到库内部；`updateThemeColor` 只更新内部当前主题，不修改调用方传入对象或 `defaultThemeList`。
+
 ### 2. CSS Layer 与 Element Plus
 
 0.4.2 起，normalize/reset 样式输出到最低优先级的 `qst-ui-normalize` 层，Element Plus 覆盖与主题变量输出到 `qst-ui-system` 层，并在样式顶部声明层顺序：
@@ -99,7 +101,7 @@ import '@/styles/vendor.css';
 initQstTheme({ cssLayer: false });
 ```
 
-此时 `autoResetStyleInjection` 默认开启，并同时监听新增的 `<style>` 与 `<link rel="stylesheet">`，将主题样式移动到 `<head>` 末尾作为兼容兜底；`cssLayer: false` 下 normalize 与主题样式均保持未分层。
+此时 `autoResetStyleInjection` 默认开启，并同时监听新增的 `<style>` 与 `<link rel="stylesheet">`，将主题样式移动到 `<head>` 末尾作为兼容兜底；`cssLayer: false` 下 normalize 与主题样式均保持未分层。显式传入 `autoResetStyleInjection` 时始终以显式值为先；`styleMode: 'static'` 下该选项默认关闭。
 
 ### 3. 构建期静态 CSS
 
@@ -191,6 +193,8 @@ setThemeClassByIndex(1);
 
 读取当前主题名称可使用 `currentThemeOption.currentThemeName`。
 
+重复调用 `initQstTheme` 更换或清空 `themeList` 时，库会清理之前管理的旧主题 class，保留 `qst-theme` 和宿主自定义 class；首次初始化仍支持 HTML/SSR 预置的有效主题 class。
+
 ## defineTheme
 
 `defineTheme({ name, base, light, dark })` 会与 athena 的默认 light/dark token 合并，并输出完整的 10 类 token。`base` 同时作用于 light 和 dark，`light`/`dark` 覆盖对应模式。
@@ -219,7 +223,20 @@ export const themeList = [
 
 `base` 适合放 spacing、font-size、component-size、border-radius 等 light/dark 共用的 token，避免重复。
 
+## 主题数据与输入校验
+
+主题配置在 `defineTheme`、`initQstTheme`、`injectThemeStyle` 和 CSS 生成入口进行边界校验：
+
+- 主题名不能为空，不能包含空白或控制字符，也不能使用保留名 `qst-theme`、`dark`；Unicode 主题名可用，生成 CSS 选择器时会自动转义。
+- `namespace` 需以 `--` 开头，后续只包含字母、数字、`_`、`-`；`cssLayer` 需为合法 layer 名称（支持点分层级）或 `false`。
+- token key 只能包含字母、数字、`_`、`-`，且不能是 `__proto__`、`prototype`、`constructor`；token value 不能为空，不能包含 `;`、`{}`、`<>` 或控制字符。
+- 颜色解析使用 `color2k`。遇到 `var()`、`currentColor`、OKLCH 等无法解析的合法 CSS 值时，保留原始 CSS 变量，跳过 `-rgb` 和自动色阶，不抛异常。
+
 ## ThemeOption
+
+`UILib` 当前仅实现 `element-plus`；其他联合类型值仅为兼容保留，传入时会发出 warning 并忽略对应组件库样式。
+
+`targetEl` 接受最小结构 `ThemeTargetElement`（`HTMLElement` 可直接赋值）；`themeStorage` 接受最小结构 `ThemeStorage`（`Storage` 可直接赋值）。
 
 ```ts
 export interface ThemeOption {
@@ -231,7 +248,7 @@ export interface ThemeOption {
   onStylesSet?: () => void;
   /** 是否包含 normalize/reset 样式，默认 true */
   cssReset?: boolean;
-  /** 需要适配的组件库，默认 element-plus */
+  /** 需要适配的组件库；当前仅 element-plus 生效 */
   uiLibs?: UILib | UILib[];
   /** 初始主题名称；有效持久化名称优先于该字段 */
   initialThemeName?: string;
@@ -243,10 +260,10 @@ export interface ThemeOption {
   currentThemeIndex?: number;
   /** 注入 <head> 的主题 style 元素 id，默认 qst_theme_styles */
   styleTagId?: string;
-  /** 自动移动主题样式到 <head> 末尾；启用时监听新增 <style> 和 <link rel="stylesheet">。默认在启用 cssLayer 时为 false，cssLayer: false 时为 true */
+  /** 自动移动主题样式到 <head> 末尾；启用时监听新增 <style> 和 <link rel="stylesheet">。显式值优先；未传入时仅 styleMode: 'runtime' 且 cssLayer: false 默认开启，其余情况默认关闭 */
   autoResetStyleInjection?: boolean;
-  /** 添加主题 class 的目标元素；默认 <html> */
-  targetEl?: HTMLElement | HTMLElement[] | null;
+  /** 添加主题 class 的目标元素；默认 <html>，HTMLElement 可直接传入 */
+  targetEl?: ThemeTargetElement | ThemeTargetElement[] | null;
   /** 主题 CSS 输出层名称，默认 qst-ui-system；normalize 独立使用 qst-ui-normalize；false 关闭分层 */
   cssLayer?: string | false;
   /** 主题样式注入模式，默认 runtime；static 由宿主构建期提供静态 CSS，动态更新只注入变量覆盖 */
@@ -257,14 +274,16 @@ export interface ThemeOption {
   persistTheme?: boolean;
   /** 主题名称持久化 key，默认 qst-ui-system:theme */
   themeStorageKey?: string;
-  /** 自定义存储对象，默认 window.localStorage */
-  themeStorage?: Storage;
+  /** 自定义存储对象，默认 window.localStorage；Storage 可直接传入 */
+  themeStorage?: ThemeStorage;
 }
 ```
 
 ## UnoCSS 子路径
 
 `generateUnocssTheme` 以及相关构建期类型位于 `./unocss` 子路径，不再从包根导出，避免运行时 DOM 入口混入构建期配置代码。
+
+返回类型显式包含 `colors.primary`、`secondary`、`success`、`warning`、`danger`、`info` 六个主色尺度以及 `colors.extra`，`qstUiPreset().theme` 复用同一类型。`generateCssVarEntries` 可用于生成虚线 token 的嵌套 UnoCSS 配置。
 
 推荐在 `ThemeConfig` 的 `ThemeCategory.ExtraColor`（`extra-color`）中声明自定义附加色，并将同一份 `themeList` 传给 UnoCSS 配置。`generateUnocssTheme` 会自动收集所有主题 light/dark 配置中的 key：
 

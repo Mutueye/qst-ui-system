@@ -1,5 +1,31 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- 新增 `ResolvedThemeConfig`、`ResolvedUITheme` 类型表示 `defineTheme` 的完整 token 输出，同时保留 `UITheme` 兼容类型。
+- 新增 `ThemeTargetElement`、`ThemeStorage` 最小结构类型，`HTMLElement` 与 `Storage` 保持可直接赋值。
+- 新增 `SupportedUILib` 类型和 `generateCssVarEntries` 辅助函数；公开类型测试与 `typecheck` / `typecheck:dist` 脚本。
+
+### Fixed
+
+- 开启 `strict`、`noUncheckedIndexedAccess`、`exactOptionalPropertyTypes`，修复 UnoCSS 索引、可选属性与主题初始化类型问题。
+- 修复 `generateUnocssTheme` 与 `qstUiPreset` 声明丢失 `colors.primary` 等主色键的问题。
+- 修复 runtime + `cssLayer: false` 时 `autoResetStyleInjection` 默认值未按文档开启的问题。
+- 主题初始化/注入时克隆主题配置，`updateThemeColor` 不再污染 `defaultThemeList` 或调用方对象。
+- 重复初始化更换或清空 `themeList` 时清理旧主题 class，保留 `qst-theme`、宿主 class 和 SSR 首屏类名。
+- 颜色解析改用 `parseToRgba`；`var()`、`currentColor`、OKLCH 等无法解析的颜色保留原变量并跳过 `-rgb`/色阶，不再抛错。
+- 增加主题名、namespace、CSS layer、token key/value 校验和 CSS 选择器转义，阻止无效配置和 CSS 注入。
+- Node-safe 的 `generator` / `vite` 声明不再依赖 `HTMLElement`、`Storage` 等 DOM 全局类型。
+
+### Changed
+
+- `UILib` 保持兼容联合类型，但明确当前仅实现 `element-plus`；传入其他值会发出 warning。
+- 默认导出的主题配置使用 `ResolvedUITheme` 类型；`defineTheme` 移除双重断言和冗余克隆。
+- 虚线 token 的 UnoCSS 递归映射修复，并在 `./unocss` 暴露纯函数 `generateCssVarEntries`。
+- 完善枚举、公共类型和函数的 JSDoc，以及 README 的类型与边界行为说明。
+
 ## 0.4.5 - 2026-12-19
 
 ### Added

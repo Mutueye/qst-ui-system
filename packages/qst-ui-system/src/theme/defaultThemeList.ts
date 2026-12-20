@@ -1,5 +1,5 @@
 import { defineTheme } from './defineTheme';
-import type { UITheme } from './types';
+import type { ResolvedUITheme } from './types';
 
 const defaultExtraColors = {
   brand: '#2563eb',
@@ -7,7 +7,8 @@ const defaultExtraColors = {
   highlight: '#14b8a6',
 };
 
-export const defaultThemeList: UITheme[] = [
+/** 内置默认主题列表：athena、uplus、purple */
+export const defaultThemeList: ResolvedUITheme[] = [
   defineTheme({
     name: 'athena',
     base: {

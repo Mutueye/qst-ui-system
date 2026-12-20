@@ -1,7 +1,9 @@
-import { ThemeCategory, type DefineThemeOptions, type ThemeConfig, type ThemeConfigInput, type UITheme } from './types';
+import { DayNightModeEnum, ThemeCategory } from './types';
+import type { DefineThemeOptions, ResolvedThemeConfig, ResolvedUITheme, ThemeConfigInput } from './types';
+import { assertValidThemeConfig, assertValidThemeName } from './validation';
 
 /** 默认主题（athena）token；defineTheme 以该配置为基础补全缺失项 */
-export const defaultThemeConfig: UITheme['config'] = {
+export const defaultThemeConfig: ResolvedUITheme['config'] = {
   light: {
     color: {
       primary: '#217aff',
@@ -162,53 +164,79 @@ export const defaultThemeConfig: UITheme['config'] = {
   },
 };
 
-type TokenRecord = Record<string, string>;
-type ThemeConfigRecord = Record<ThemeCategory, TokenRecord>;
-
-const cloneThemeConfig = (config: ThemeConfig): ThemeConfigRecord => {
-  const result = {} as ThemeConfigRecord;
-  const source = config as unknown as ThemeConfigRecord;
-  Object.values(ThemeCategory).forEach((category) => {
-    result[category] = { ...source[category] };
-  });
-  return result;
-};
-
 const mergeThemeConfig = (
-  defaults: ThemeConfigRecord,
-  ...overrides: Array<ThemeConfigInput | undefined>
-): ThemeConfigRecord => {
-  const result = cloneThemeConfig(defaults as unknown as ThemeConfig);
-  overrides.forEach((override) => {
-    if (!override) return;
-    const source = override as unknown as Partial<Record<ThemeCategory, TokenRecord | undefined>>;
-    Object.values(ThemeCategory).forEach((category) => {
-      const value = source[category];
-      if (value) {
-        result[category] = { ...result[category], ...value };
-      }
-    });
-  });
-  return result;
-};
-
-const themeDefaults = cloneThemeConfig(defaultThemeConfig.light) as unknown as ThemeConfig;
-const darkThemeDefaults = cloneThemeConfig(defaultThemeConfig.dark) as unknown as ThemeConfig;
+  defaults: ResolvedThemeConfig,
+  base?: ThemeConfigInput,
+  mode?: ThemeConfigInput
+): ResolvedThemeConfig => ({
+  [ThemeCategory.Color]: {
+    ...defaults[ThemeCategory.Color],
+    ...base?.[ThemeCategory.Color],
+    ...mode?.[ThemeCategory.Color],
+  },
+  [ThemeCategory.TextColor]: {
+    ...defaults[ThemeCategory.TextColor],
+    ...base?.[ThemeCategory.TextColor],
+    ...mode?.[ThemeCategory.TextColor],
+  },
+  [ThemeCategory.BgColor]: {
+    ...defaults[ThemeCategory.BgColor],
+    ...base?.[ThemeCategory.BgColor],
+    ...mode?.[ThemeCategory.BgColor],
+  },
+  [ThemeCategory.BorderColor]: {
+    ...defaults[ThemeCategory.BorderColor],
+    ...base?.[ThemeCategory.BorderColor],
+    ...mode?.[ThemeCategory.BorderColor],
+  },
+  [ThemeCategory.FillColor]: {
+    ...defaults[ThemeCategory.FillColor],
+    ...base?.[ThemeCategory.FillColor],
+    ...mode?.[ThemeCategory.FillColor],
+  },
+  [ThemeCategory.ExtraColor]: {
+    ...defaults[ThemeCategory.ExtraColor],
+    ...base?.[ThemeCategory.ExtraColor],
+    ...mode?.[ThemeCategory.ExtraColor],
+  },
+  [ThemeCategory.BorderRadius]: {
+    ...defaults[ThemeCategory.BorderRadius],
+    ...base?.[ThemeCategory.BorderRadius],
+    ...mode?.[ThemeCategory.BorderRadius],
+  },
+  [ThemeCategory.Spacing]: {
+    ...defaults[ThemeCategory.Spacing],
+    ...base?.[ThemeCategory.Spacing],
+    ...mode?.[ThemeCategory.Spacing],
+  },
+  [ThemeCategory.FontSize]: {
+    ...defaults[ThemeCategory.FontSize],
+    ...base?.[ThemeCategory.FontSize],
+    ...mode?.[ThemeCategory.FontSize],
+  },
+  [ThemeCategory.ComponentSize]: {
+    ...defaults[ThemeCategory.ComponentSize],
+    ...base?.[ThemeCategory.ComponentSize],
+    ...mode?.[ThemeCategory.ComponentSize],
+  },
+});
 
 /**
  * 定义一个完整主题：先继承 athena 默认 token，再依次合并 base 与 light/dark 差异。
- * @param options {DefineThemeOptions} 主题名称、共享 token 与模式差异 token
- * @returns {UITheme} 包含完整 10 类 token 的主题
+ * @param options 主题名称、共享 token 与模式差异 token
+ * @returns 包含完整 10 类 token 的主题
  */
-export const defineTheme = ({ name, base, light, dark }: DefineThemeOptions): UITheme => {
-  const lightConfig = mergeThemeConfig(cloneThemeConfig(themeDefaults), base, light) as unknown as ThemeConfig;
-  const darkConfig = mergeThemeConfig(cloneThemeConfig(darkThemeDefaults), base, dark) as unknown as ThemeConfig;
+export const defineTheme = ({ name, base, light, dark }: DefineThemeOptions): ResolvedUITheme => {
+  assertValidThemeName(name, 'defineTheme.name');
+  if (base) assertValidThemeConfig(base, 'defineTheme.base');
+  if (light) assertValidThemeConfig(light, 'defineTheme.light');
+  if (dark) assertValidThemeConfig(dark, 'defineTheme.dark');
 
   return {
     name,
     config: {
-      light: lightConfig,
-      dark: darkConfig,
+      [DayNightModeEnum.light]: mergeThemeConfig(defaultThemeConfig.light, base, light),
+      [DayNightModeEnum.dark]: mergeThemeConfig(defaultThemeConfig.dark, base, dark),
     },
   };
 };
