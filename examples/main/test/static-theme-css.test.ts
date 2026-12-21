@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import postcss, { type AtRule } from 'postcss';
-import { createGenerator, presetUno } from 'unocss';
+import { createGenerator, presetWind4 } from 'unocss';
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import {
   DEFAULT_NORMALIZE_CSS_LAYER,
@@ -419,14 +419,14 @@ describe('static theme css support', () => {
   it('emits preflight css through the UnoCSS generator', async () => {
     const uno = await createGenerator({
       presets: [
-        presetUno(),
+        presetWind4(),
         qstUiPreset({ themeList: cloneThemeList(), cssLayer: 'qst-ui-system' }),
       ],
     });
     const { css } = await uno.generate('text-primary', { preflights: true });
     expect(css).toContain('@layer qst-ui-normalize, element-plus, qst-ui-system;');
     expect(css).toContain('@layer qst-ui-normalize {');
-    expect(css).toContain('color:var(--el-color-primary)');
+    expect(css).toContain('color-mix(in srgb, var(--el-color-primary)');
   });
 
   it('builds an uno preset with theme mapping and preflight css', () => {

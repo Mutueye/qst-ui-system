@@ -2,17 +2,17 @@ import {
   defineConfig,
   presetAttributify,
   presetIcons,
-  presetUno,
+  presetWind4,
   transformerDirectives,
   transformerVariantGroup,
 } from 'unocss';
-import type { Theme } from 'unocss/preset-mini';
+import type { Theme } from 'unocss/preset-wind4';
 import { defaultThemeList } from '@itshixun/qst-ui-system/generator';
 import { generateUnocssTheme } from '@itshixun/qst-ui-system/unocss';
 
-// 使用 merge 导致 VS Code 假死，改用 Object.assign 覆盖 breakpoints
+// 使用 merge 导致 VS Code 假死，改用 Object.assign 覆盖 breakpoint
 export const theme: Theme = Object.assign(generateUnocssTheme({ themeList: defaultThemeList }), {
-  breakpoints: {
+  breakpoint: {
     sm: '640px',
     md: '768px',
     lg: '1024px',
@@ -37,7 +37,7 @@ export const uplusIconCollection = {
 
 export default defineConfig({
   presets: [
-    presetUno(),
+    presetWind4(),
     presetAttributify(),
     presetIcons({
       scale: 1,

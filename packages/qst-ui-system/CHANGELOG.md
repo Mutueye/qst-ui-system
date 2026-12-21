@@ -18,9 +18,12 @@
 - 颜色解析改用 `parseToRgba`；`var()`、`currentColor`、OKLCH 等无法解析的颜色保留原变量并跳过 `-rgb`/色阶，不再抛错。
 - 增加主题名、namespace、CSS layer、token key/value 校验和 CSS 选择器转义，阻止无效配置和 CSS 注入。
 - Node-safe 的 `generator` / `vite` 声明不再依赖 `HTMLElement`、`Storage` 等 DOM 全局类型。
+- 修复 `examples/main/uno.config.ts` 中主题对象赋值给 UnoCSS `Theme` 时的 `colors` 类型报错。
 
 ### Changed
 
+- `examples/main` 与 UnoCSS 推荐示例从已弃用的 `presetUno` 迁移到 `presetWind4`，断点配置键同步改为 `breakpoint`。
+- `generateUnocssTheme()` 增加 `presetWind4` 兼容的 `radius`、`text`、`leading` 映射并修正公开 `colors` 类型；旧版 `presetUno` 字段继续保留。
 - `UILib` 保持兼容联合类型，但明确当前仅实现 `element-plus`；传入其他值会发出 warning。
 - 默认导出的主题配置使用 `ResolvedUITheme` 类型；`defineTheme` 移除双重断言和冗余克隆。
 - 虚线 token 的 UnoCSS 递归映射修复，并在 `./unocss` 暴露纯函数 `generateCssVarEntries`。

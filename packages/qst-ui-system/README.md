@@ -285,6 +285,8 @@ export interface ThemeOption {
 
 返回类型显式包含 `colors.primary`、`secondary`、`success`、`warning`、`danger`、`info` 六个主色尺度以及 `colors.extra`，`qstUiPreset().theme` 复用同一类型。`generateCssVarEntries` 可用于生成虚线 token 的嵌套 UnoCSS 配置。
 
+生成结果同时提供 `presetWind4` 所需的 `radius`、`text`、`leading` 与 `spacing` 映射，并保留旧版 `presetUno` 字段以维持兼容。使用 `presetWind4` 时，自定义断点配置应使用 `breakpoint`（单数）键。
+
 推荐在 `ThemeConfig` 的 `ThemeCategory.ExtraColor`（`extra-color`）中声明自定义附加色，并将同一份 `themeList` 传给 UnoCSS 配置。`generateUnocssTheme` 会自动收集所有主题 light/dark 配置中的 key：
 
 ```ts
@@ -305,12 +307,12 @@ export const hostThemeList = [
 
 ```ts
 // uno.config.ts
-import { defineConfig, presetUno } from 'unocss';
+import { defineConfig, presetWind4 } from 'unocss';
 import { generateUnocssTheme } from '@itshixun/qst-ui-system/unocss';
 import { hostThemeList } from './theme';
 
 export default defineConfig({
-  presets: [presetUno()],
+  presets: [presetWind4()],
   theme: generateUnocssTheme({ themeList: hostThemeList }),
 });
 // 自动生成 bg-extra-brand、text-extra-brand、border-extra-brand
@@ -329,11 +331,11 @@ theme: generateUnocssTheme({
 旧的 `generateUnocssTheme('--el', { brand: '' })` 位置参数写法继续兼容。也可以使用 `qstUiPreset` 同时注册原子类映射，并通过 `preflights` 输出静态主题 CSS；该 preset 是可选适配层，不替代 `./generator`、Vite 插件或 CLI，`themeList` 中的 extra-color key 会自动映射：
 
 ```ts
-import { defineConfig, presetUno } from 'unocss';
+import { defineConfig, presetWind4 } from 'unocss';
 import { qstUiPreset } from '@itshixun/qst-ui-system/unocss';
 
 export default defineConfig({
-  presets: [presetUno(), qstUiPreset({ themeList: hostThemeList })],
+  presets: [presetWind4(), qstUiPreset({ themeList: hostThemeList })],
 });
 ```
 

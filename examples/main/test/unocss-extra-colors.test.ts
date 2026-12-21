@@ -1,9 +1,10 @@
-import { createGenerator, presetUno } from 'unocss';
+import { createGenerator, presetWind4 } from 'unocss';
 import { describe, expect, it } from 'vite-plus/test';
 import { ThemeCategory } from '@itshixun/qst-ui-system';
 import { defineTheme } from '@itshixun/qst-ui-system/generator';
 import { generateUnocssTheme, qstUiPreset } from '@itshixun/qst-ui-system/unocss';
 import type { UITheme } from '@itshixun/qst-ui-system';
+import { theme as unoConfigTheme } from '../uno.config';
 
 const createThemeList = (): UITheme[] => [
   defineTheme({
@@ -89,7 +90,7 @@ describe('unocss extra colors', () => {
     expect(preset.theme.colors.extra.brand).toBe('var(--el-extra-color-brand)');
 
     const uno = await createGenerator({
-      presets: [presetUno(), preset],
+      presets: [presetWind4(), preset],
     });
     const { css } = await uno.generate(
       'bg-extra-brand text-extra-darkonly border-extra-lightonly',
@@ -98,8 +99,51 @@ describe('unocss extra colors', () => {
       },
     );
 
-    expect(css).toContain('background-color:var(--el-extra-color-brand)');
-    expect(css).toContain('color:var(--el-extra-color-darkonly)');
-    expect(css).toContain('border-color:var(--el-extra-color-lightonly)');
+    expect(css).toContain(
+      'background-color:color-mix(in srgb, var(--el-extra-color-brand) var(--un-bg-opacity), transparent)',
+    );
+    expect(css).toContain(
+      'color:color-mix(in srgb, var(--el-extra-color-darkonly) var(--un-text-opacity), transparent)',
+    );
+    expect(css).toContain(
+      'border-color:color-mix(in srgb, var(--el-extra-color-lightonly) var(--un-border-opacity), transparent)',
+    );
+  });
+
+  it('exposes presetWind4-compatible theme mappings while retaining legacy fields', () => {
+    const theme = generateUnocssTheme();
+
+    expect(theme.radius.base).toBe('var(--el-border-radius-base)');
+    expect(theme.text.medium).toEqual({ fontSize: 'var(--el-font-size-medium)' });
+    expect(theme.leading['component-size']).toBe('var(--el-component-size)');
+    expect(theme.spacing['component-size-large']).toBe('var(--el-component-size-large)');
+    expect(theme.borderRadius.base).toBe('var(--el-border-radius-base)');
+    expect(theme.fontSize.medium).toBe('var(--el-font-size-medium)');
+    expect(theme.lineHeight['component-size']).toBe('var(--el-component-size)');
+  });
+
+  it('generates presetWind4 utilities for QST theme tokens and configured breakpoints', async () => {
+    const preset = qstUiPreset({ cssLayer: false });
+    const uno = await createGenerator({
+      presets: [presetWind4(), preset],
+      theme: unoConfigTheme,
+    });
+    const { css } = await uno.generate(
+      'bg-primary color-text-regular rounded-base text-size-medium text-base leading-component-size p-spacing-sm w-component-size-large md:flex W1200:grid-cols-2',
+      { preflights: false },
+    );
+
+    expect(css).toContain('border-radius:var(--radius-base)');
+    expect(css).toContain('font-size:var(--text-medium-fontSize)');
+    expect(css).toContain('font-size:var(--text-base-fontSize)');
+    expect(css).toContain('line-height:var(--leading-component-size)');
+    expect(css).toContain('padding:var(--spacing-spacing-sm)');
+    expect(css).toContain('width:var(--spacing-component-size-large)');
+    expect(css).toContain('color-mix(in srgb, var(--el-color-primary)');
+    expect(css).toContain('color-mix(in srgb, var(--el-text-color-regular)');
+    expect(css).toContain('@media (min-width: 768px){');
+    expect(css).toContain('.md\\:flex{display:flex;}');
+    expect(css).toContain('@media (min-width: 1200px){');
+    expect(css).toContain('.W1200\\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr));}');
   });
 });

@@ -18,6 +18,9 @@ const warning: string = unoTheme.colors.warning.DEFAULT;
 const danger: string = unoTheme.colors.danger.DEFAULT;
 const info: string = unoTheme.colors.info.DEFAULT;
 const presetPrimary: string = qstUiPreset().theme.colors.primary.DEFAULT;
+const radiusBase: string | undefined = unoTheme.radius.base;
+const textMediumFontSize: string | undefined = unoTheme.text.medium?.fontSize;
+const leadingComponentSize: string | undefined = unoTheme.leading['component-size'];
 const plugin = qstUiThemeCss({ themeList: [theme] });
 
 void [
@@ -34,5 +37,8 @@ void [
   danger,
   info,
   presetPrimary,
+  radiusBase,
+  textMediumFontSize,
+  leadingComponentSize,
   plugin,
 ];

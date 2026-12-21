@@ -18,11 +18,29 @@ export type CssVarConfigType = Record<string, CssVarEntry[]>;
 /** 主色名称联合类型 */
 export type UnocssMainColorName = (typeof cssVarCodex)[ThemeCategory.Color][number];
 
+/** UnoCSS 颜色配置的递归节点；索引签名使主题可赋值给 presetWind4 的 Colors */
+interface UnocssColorNode {
+  [key: string]: (UnocssColorNode & { DEFAULT?: string }) | string;
+}
+
+/** 单个主色在 light/dark 下的数字色阶 */
+export interface UnocssColorLevels {
+  [key: string]: string;
+  [key: number]: string;
+}
+
 /** 单个主色对应的 UnoCSS 颜色尺度 */
-export interface UnocssColorScale {
+export interface UnocssColorScale extends UnocssColorNode {
   DEFAULT: string;
-  light: Record<number, string>;
-  dark: Record<number, string>;
+  light: UnocssColorLevels;
+  dark: UnocssColorLevels;
+}
+
+/** 单个字号对应的 Wind4 `text` 尺度 */
+export interface UnocssTextScale {
+  fontSize: string;
+  lineHeight?: string;
+  letterSpacing?: string;
 }
 
 /** UnoCSS 中 6 个主题主色的映射 */
@@ -46,7 +64,9 @@ export interface GeneratedUnocssTheme {
   minBlockSize: Record<string, string>;
   lineHeight: Record<string, string>;
   spacing: Record<string, string>;
+  leading: Record<string, string>;
   borderRadius: Record<string, string>;
+  radius: Record<string, string>;
   colors: UnocssMainColors & {
     theme: string;
     text: ConfigList;
@@ -56,6 +76,7 @@ export interface GeneratedUnocssTheme {
     extra: ExtraColorConfig;
   };
   fontSize: Record<string, string>;
+  text: Record<string, UnocssTextScale>;
 }
 
 const mergeCssVarEntries = (target: CssVarEntry[], source: readonly CssVarEntry[]): void => {
@@ -219,8 +240,8 @@ const getDefaultSizes = (namespace: string): Record<string, string> => ({
 
 /** 生成单个主色的 UnoCSS 颜色尺度 */
 const createMainColorScale = (namespace: string, colorType: UnocssMainColorName): UnocssColorScale => {
-  const makeLevels = (mode: DayNightModeEnum): Record<number, string> => {
-    const levels: Record<number, string> = {};
+  const makeLevels = (mode: DayNightModeEnum): UnocssColorLevels => {
+    const levels: UnocssColorLevels = {};
     for (let level = 1; level < 10; level++) {
       levels[level] = `var(${namespace}-color-${colorType}-${mode}-${level})`;
     }
@@ -325,6 +346,12 @@ export const generateUnocssTheme = (
   const { namespace = '--el', themeList = defaultThemeList, extraColorConfig } = options;
   assertValidNamespace(namespace);
   const defaultSizes = getDefaultSizes(namespace);
+  const borderRadius = flattenConfigList(generateCssVarFromConfig({ key: ThemeCategory.BorderRadius, namespace }));
+  const fontSize = flattenConfigList(generateCssVarFromConfig({ key: ThemeCategory.FontSize, namespace }));
+  const text: Record<string, UnocssTextScale> = {};
+  for (const [key, value] of Object.entries(fontSize)) {
+    text[key] = { fontSize: value };
+  }
   const extraColors = collectExtraColorConfig(themeList, extraColorConfig);
   return {
     width: defaultSizes,
@@ -341,7 +368,9 @@ export const generateUnocssTheme = (
     minBlockSize: defaultSizes,
     lineHeight: defaultSizes,
     spacing: defaultSizes,
-    borderRadius: flattenConfigList(generateCssVarFromConfig({ key: ThemeCategory.BorderRadius, namespace })),
+    leading: defaultSizes,
+    borderRadius,
+    radius: borderRadius,
     colors: {
       theme: `var(${namespace}-color-primary)`,
       ...generateMainColors(namespace),
@@ -351,7 +380,8 @@ export const generateUnocssTheme = (
       fill: generateCssVarFromConfig({ key: ThemeCategory.FillColor, namespace }),
       extra: generateExtraColors({ configs: extraColors, namespace }),
     },
-    fontSize: flattenConfigList(generateCssVarFromConfig({ key: ThemeCategory.FontSize, namespace })),
+    fontSize,
+    text,
   };
 };
 

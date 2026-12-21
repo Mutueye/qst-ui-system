@@ -25,6 +25,11 @@ const mainColors: Record<UnocssMainColorName, string> = {
 };
 const presetPrimary: string = preset.theme.colors.primary.DEFAULT;
 const primaryLevel: string | undefined = unoTheme.colors.primary.light[1];
+const radiusBase: string | undefined = unoTheme.radius.base;
+const textMediumFontSize: string | undefined = unoTheme.text.medium?.fontSize;
+const leadingComponentSize: string | undefined = unoTheme.leading['component-size'];
+const legacyBorderRadiusBase: string | undefined = unoTheme.borderRadius.base;
+const legacyFontSizeMedium: string | undefined = unoTheme.fontSize.medium;
 const legacyThemeResult = generateUnocssTheme('--app');
 
 void [
@@ -37,6 +42,11 @@ void [
   mainColors,
   presetPrimary,
   primaryLevel,
+  radiusBase,
+  textMediumFontSize,
+  leadingComponentSize,
+  legacyBorderRadiusBase,
+  legacyFontSizeMedium,
   plugin,
   legacyThemeResult,
 ];
