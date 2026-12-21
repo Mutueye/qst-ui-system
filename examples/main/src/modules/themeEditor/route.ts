@@ -1,4 +1,4 @@
-import { RouteRecordData } from '@/router/types';
+import type { RouteRecordData } from '@/router/types';
 import ThemeEditor from './views/ThemeEditor.vue';
 
 const routeData: RouteRecordData = {

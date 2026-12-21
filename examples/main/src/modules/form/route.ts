@@ -1,4 +1,4 @@
-import { RouteRecordData } from '@/router/types';
+import type { RouteRecordData } from '@/router/types';
 import FormExample from './views/FormExample.vue';
 import FormInteractive from './views/FormInteractive.vue';
 

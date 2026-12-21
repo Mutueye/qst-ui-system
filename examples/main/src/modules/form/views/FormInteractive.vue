@@ -101,10 +101,11 @@
 
 <script lang="ts" setup>
   import { reactive, ref } from 'vue';
-  import { ElForm, ElMessage, FormInstance, FormRules } from 'element-plus';
+  import { ElForm, ElMessage } from 'element-plus';
+  import type { FormInstance, FormRules } from 'element-plus';
   import ScrollableContentPage from '@/modules/layout/views/components/ScrollableContentPage.vue';
   import RuleInfoBox from './components/RuleInfoBox.vue';
-  import { RuleInfo } from '../utils/ruleInfo';
+  import type { RuleInfo } from '../utils/ruleInfo';
 
   const ruleInfo = ref<RuleInfo>({
     rules: [

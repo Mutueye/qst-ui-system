@@ -26,7 +26,7 @@
 
 <script lang="ts" setup>
   import { toRefs } from 'vue';
-  import { RuleInfo } from '../../utils/ruleInfo';
+  import type { RuleInfo } from '../../utils/ruleInfo';
   const props = defineProps<{ ruleInfo: RuleInfo }>();
   const { ruleInfo } = toRefs(props);
 </script>

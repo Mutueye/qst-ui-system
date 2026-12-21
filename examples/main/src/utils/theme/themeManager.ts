@@ -1,4 +1,5 @@
-import { ThemeCategory, UITheme, injectThemeStyle } from '@itshixun/qst-ui-system';
+import { ThemeCategory, injectThemeStyle } from '@itshixun/qst-ui-system';
+import type { UITheme } from '@itshixun/qst-ui-system';
 import { GlobalEventBus } from '@/EventBus';
 
 export const cssVarPrepend = '--el';

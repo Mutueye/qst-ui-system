@@ -1,4 +1,5 @@
-import { axiosDefInstance, PaginationModel, Result } from '@/utils/axios';
+import { axiosDefInstance } from '@/utils/axios';
+import type { PaginationModel, Result } from '@/utils/axios';
 
 export interface SchoolModel {
   /** 学校id */

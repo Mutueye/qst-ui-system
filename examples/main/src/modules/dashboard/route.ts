@@ -1,4 +1,4 @@
-import { RouteRecordData } from '@/router/types';
+import type { RouteRecordData } from '@/router/types';
 import Dashboard from './views/Dashboard.vue';
 
 const routeData: RouteRecordData = {

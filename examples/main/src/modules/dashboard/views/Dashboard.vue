@@ -25,7 +25,8 @@
   import { get } from 'lodash-es';
   import HelloWorld from '@/components/HelloWorld.vue';
   import ScrollableContentPage from '@/modules/layout/views/components/ScrollableContentPage.vue';
-  import { ConfigModel, getSchoolList, SchoolModel, getConfigList } from '@/api/dicts';
+  import { getSchoolList, getConfigList } from '@/api/dicts';
+  import type { ConfigModel, SchoolModel } from '@/api/dicts';
 
   const selectedSchool = ref<SchoolModel>();
   const schoolList = ref<SchoolModel[]>([]);

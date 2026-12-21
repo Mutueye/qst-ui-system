@@ -29,7 +29,8 @@
 <script setup lang="ts">
   import { reactive, ref, watch } from 'vue';
   import { storeToRefs } from 'pinia';
-  import { ElForm, ElMessage, FormRules } from 'element-plus';
+  import { ElForm, ElMessage } from 'element-plus';
+  import type { FormRules } from 'element-plus';
   import { useThemeStore } from '@/store/theme';
   import { defaultThemeList } from '@itshixun/qst-ui-system';
   import { cloneDeep } from 'lodash-es';

@@ -25,9 +25,9 @@
   import {
     setThemeVariables,
     cssVarPrepend,
-    ThemeEditorCategory,
     ThemeEditorControlType,
   } from '@/utils/theme/themeManager';
+  import type { ThemeEditorCategory } from '@/utils/theme/themeManager';
   import { DayNightModeEnum, ThemeCategory } from '@itshixun/qst-ui-system';
   import EditorControlItem from './EditorControlItem.vue';
   import ColorEditor from './ColorEditor.vue';

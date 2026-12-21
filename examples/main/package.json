@@ -8,7 +8,7 @@
     "dev": "vp dev --mode development",
     "dev:prod": "vp dev --mode production",
     "dev:local": "vp dev --mode local",
-    "build:example": "vue-tsc && vp build --mode production",
+    "build:example": "vue-tsc -b && vp build --mode production",
     "preview": "vp preview",
     "format": "vp fmt",
     "format:check": "vp fmt --check",
