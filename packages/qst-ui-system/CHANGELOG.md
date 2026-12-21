@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.6 - 2026-12-21
 
 ### Added
 
@@ -22,6 +22,8 @@
 
 ### Changed
 
+- 版本升级至 `0.4.6`。
+- `examples/main` 的 TypeScript 配置调整为 solution-style，拆分 `tsconfig.app.json` 与 `tsconfig.node.json`，并将 `build:example` 更新为 `vue-tsc -b && vp build --mode production`。
 - `examples/main` 与 UnoCSS 推荐示例从已弃用的 `presetUno` 迁移到 `presetWind4`，断点配置键同步改为 `breakpoint`。
 - `generateUnocssTheme()` 增加 `presetWind4` 兼容的 `radius`、`text`、`leading` 映射并修正公开 `colors` 类型；旧版 `presetUno` 字段继续保留。
 - `UILib` 保持兼容联合类型，但明确当前仅实现 `element-plus`；传入其他值会发出 warning。
