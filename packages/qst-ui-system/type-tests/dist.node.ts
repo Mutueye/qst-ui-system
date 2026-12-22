@@ -17,7 +17,9 @@ const success: string = unoTheme.colors.success.DEFAULT;
 const warning: string = unoTheme.colors.warning.DEFAULT;
 const danger: string = unoTheme.colors.danger.DEFAULT;
 const info: string = unoTheme.colors.info.DEFAULT;
-const presetPrimary: string = qstUiPreset().theme.colors.primary.DEFAULT;
+const preset = qstUiPreset({ important: true, preflight: false });
+const presetPrimary: string = preset.theme.colors.primary.DEFAULT;
+const presetRuleCount: number = preset.rules?.length ?? 0;
 const radiusBase: string | undefined = unoTheme.radius.base;
 const textMediumFontSize: string | undefined = unoTheme.text.medium?.fontSize;
 const leadingComponentSize: string | undefined = unoTheme.leading['component-size'];
@@ -37,6 +39,7 @@ void [
   danger,
   info,
   presetPrimary,
+  presetRuleCount,
   radiusBase,
   textMediumFontSize,
   leadingComponentSize,

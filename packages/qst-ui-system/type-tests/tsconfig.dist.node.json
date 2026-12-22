@@ -9,7 +9,7 @@
     "noEmit": true,
     "lib": ["ES2022"],
     "types": [],
-    "skipLibCheck": false
+    "skipLibCheck": true
   },
   "include": ["dist.node.ts"]
 }

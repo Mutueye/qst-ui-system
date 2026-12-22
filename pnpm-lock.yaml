@@ -431,6 +431,9 @@ importers:
       typescript-eslint:
         specifier: ^8.75.0
         version: 8.75.0(eslint@9.18.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)
+      unocss:
+        specifier: ^66.14.0
+        version: 66.14.0(@oxc-project/types@0.163.0)(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@24.19.5)(@volar/typescript@2.4.34(typescript@6.0.3))(@vue/language-core@3.4.3)(jiti@2.7.0)(sass@1.72.0)(terser@5.30.0)(tsx@4.19.2)(typescript@6.0.3)(vue-tsc@3.4.3(typescript@6.0.3)))(cac@7.1.1)(rollup@4.13.2)(srvx@1.0.10)
 
 packages:
 
@@ -5404,6 +5407,16 @@ snapshots:
       - '@oxc-project/types'
       - rolldown
 
+  '@unocss/transformer-attributify-jsx@66.14.0(@oxc-project/types@0.163.0)':
+    dependencies:
+      '@unocss/core': 66.14.0
+      magic-string: 1.5.1
+      oxc-parser: 0.153.0
+      oxc-walker: 1.1.1(@oxc-project/types@0.163.0)(oxc-parser@0.153.0)
+    transitivePeerDependencies:
+      - '@oxc-project/types'
+      - rolldown
+
   '@unocss/transformer-compile-class@66.14.0':
     dependencies:
       '@unocss/core': 66.14.0
@@ -7206,6 +7219,11 @@ snapshots:
       '@oxc-project/types': 0.153.0
       oxc-parser: 0.153.0
 
+  oxc-walker@1.1.1(@oxc-project/types@0.163.0)(oxc-parser@0.153.0):
+    optionalDependencies:
+      '@oxc-project/types': 0.163.0
+      oxc-parser: 0.153.0
+
   oxfmt@0.83.0(vite-plus@1.11.1(@types/node@24.19.5)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.34(typescript@6.0.3))(@vue/language-core@3.4.3)(jiti@2.7.0)(jsdom@24.0.0(supports-color@7.2.0))(sass@1.72.0)(terser@5.30.0)(tsx@4.19.2)(typescript@6.0.3)(vue-tsc@3.4.3(typescript@6.0.3))):
     dependencies:
       tinypool: 2.2.0
@@ -8062,6 +8080,36 @@ snapshots:
       '@unocss/preset-wind4': 66.14.0
       '@unocss/rollup': 66.14.0(rollup@4.13.2)
       '@unocss/transformer-attributify-jsx': 66.14.0(@oxc-project/types@0.153.0)
+      '@unocss/transformer-compile-class': 66.14.0
+      '@unocss/transformer-directives': 66.14.0
+      '@unocss/transformer-variant-group': 66.14.0
+      '@unocss/vite': 66.14.0(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@24.19.5)(@volar/typescript@2.4.34(typescript@6.0.3))(@vue/language-core@3.4.3)(jiti@2.7.0)(sass@1.72.0)(terser@5.30.0)(tsx@4.19.2)(typescript@6.0.3)(vue-tsc@3.4.3(typescript@6.0.3)))(cac@7.1.1)(srvx@1.0.10)
+    transitivePeerDependencies:
+      - '@devframes/agentic'
+      - '@oxc-project/types'
+      - cac
+      - ocache
+      - rolldown
+      - rollup
+      - srvx
+      - vite
+
+  unocss@66.14.0(@oxc-project/types@0.163.0)(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@24.19.5)(@volar/typescript@2.4.34(typescript@6.0.3))(@vue/language-core@3.4.3)(jiti@2.7.0)(sass@1.72.0)(terser@5.30.0)(tsx@4.19.2)(typescript@6.0.3)(vue-tsc@3.4.3(typescript@6.0.3)))(cac@7.1.1)(rollup@4.13.2)(srvx@1.0.10):
+    dependencies:
+      '@unocss/cli': 66.14.0
+      '@unocss/core': 66.14.0
+      '@unocss/preset-attributify': 66.14.0
+      '@unocss/preset-icons': 66.14.0
+      '@unocss/preset-mini': 66.14.0
+      '@unocss/preset-tagify': 66.14.0
+      '@unocss/preset-typography': 66.14.0
+      '@unocss/preset-uno': 66.14.0
+      '@unocss/preset-web-fonts': 66.14.0
+      '@unocss/preset-wind': 66.14.0
+      '@unocss/preset-wind3': 66.14.0
+      '@unocss/preset-wind4': 66.14.0
+      '@unocss/rollup': 66.14.0(rollup@4.13.2)
+      '@unocss/transformer-attributify-jsx': 66.14.0(@oxc-project/types@0.163.0)
       '@unocss/transformer-compile-class': 66.14.0
       '@unocss/transformer-directives': 66.14.0
       '@unocss/transformer-variant-group': 66.14.0

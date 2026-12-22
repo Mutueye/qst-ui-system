@@ -64,7 +64,7 @@ const output = [
 ];
 
 module.exports = {
-  external: ['color2k'],
+  external: ['color2k', 'unocss/preset-wind3'],
   input: {
     index: resolve('src/index.ts'),
     unocss: resolve('src/unocss.ts'),

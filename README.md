@@ -281,13 +281,28 @@ export interface ThemeOption {
 
 ## UnoCSS 子路径
 
-`generateUnocssTheme` 以及相关构建期类型位于 `./unocss` 子路径，不再从包根导出，避免运行时 DOM 入口混入构建期配置代码。
+`qstUiPreset`、`generateUnocssTheme` 以及相关构建期类型位于 `./unocss` 子路径，不再从包根导出，避免运行时 DOM 入口混入构建期配置代码。
 
-返回类型显式包含 `colors.primary`、`secondary`、`success`、`warning`、`danger`、`info` 六个主色尺度以及 `colors.extra`，`qstUiPreset().theme` 复用同一类型。`generateCssVarEntries` 可用于生成虚线 token 的嵌套 UnoCSS 配置。
+### 强制接入约定
 
-生成结果同时提供 `presetWind4` 所需的 `radius`、`text`、`leading` 与 `spacing` 映射，并保留旧版 `presetUno` 字段以维持兼容。使用 `presetWind4` 时，自定义断点配置应使用 `breakpoint`（单数）键。
+使用 `@itshixun/qst-ui-system` + UnoCSS 时，必须将 `qstUiPreset()` 作为唯一 Wind 基础 preset：
 
-推荐在 `ThemeConfig` 的 `ThemeCategory.ExtraColor`（`extra-color`）中声明自定义附加色，并将同一份 `themeList` 传给 UnoCSS 配置。`generateUnocssTheme` 会自动收集所有主题 light/dark 配置中的 key：
+- `qstUiPreset()` 基于 UnoCSS `presetWind3` 实现，已内置 `presetWind3` 的 rules、shortcuts、variants、preflights、extractor 等能力；
+- 不要再单独注册 `presetWind3()` 或 `presetWind4()`；
+- 可继续搭配 `presetAttributify()`、`presetIcons()` 等非 Wind 基础 preset；
+- `qstUiPreset()` 会自动合并 QST 主题（`colors`、`spacing`、`fontSize`、`borderRadius`、`extra-color` 等）并输出静态主题 CSS preflight；
+- 使用 Wind3 基础 preset 时，自定义断点配置键为 `breakpoints`（复数）。
+
+`0.4.x` 迁移到 `0.5.0`：
+
+```diff
+- presets: [presetWind4(), qstUiPreset({ themeList: hostThemeList })],
++ presets: [qstUiPreset({ themeList: hostThemeList })],
+```
+
+同时将 `theme.breakpoint` 改为 `theme.breakpoints`。
+
+推荐在 `ThemeConfig` 的 `ThemeCategory.ExtraColor`（`extra-color`）中声明自定义附加色，并将同一份 `themeList` 传给 `qstUiPreset`。`qstUiPreset` 会自动收集所有主题 light/dark 配置中的 key：
 
 ```ts
 // theme.ts
@@ -307,13 +322,18 @@ export const hostThemeList = [
 
 ```ts
 // uno.config.ts
-import { defineConfig, presetWind4 } from 'unocss';
-import { generateUnocssTheme } from '@itshixun/qst-ui-system/unocss';
+import { defineConfig, presetAttributify, presetIcons } from 'unocss';
+import { qstUiPreset } from '@itshixun/qst-ui-system/unocss';
 import { hostThemeList } from './theme';
 
 export default defineConfig({
-  presets: [presetWind4()],
-  theme: generateUnocssTheme({ themeList: hostThemeList }),
+  presets: [qstUiPreset({ themeList: hostThemeList }), presetAttributify(), presetIcons()],
+  theme: {
+    breakpoints: {
+      md: '768px',
+      lg: '1024px',
+    },
+  },
 });
 // 自动生成 bg-extra-brand、text-extra-brand、border-extra-brand
 ```
@@ -321,23 +341,16 @@ export default defineConfig({
 `namespace` 默认为 `--el`，未传 `themeList` 时使用 `defaultThemeList`。仅在构建期 `themeList` 未声明的运行时动态颜色，才需要通过 `extraColorConfig` 补充 key：
 
 ```ts
-theme: generateUnocssTheme({
+qstUiPreset({
   namespace: '--el',
   themeList: hostThemeList,
   extraColorConfig: { runtimeBrand: '' },
 });
 ```
 
-旧的 `generateUnocssTheme('--el', { brand: '' })` 位置参数写法继续兼容。也可以使用 `qstUiPreset` 同时注册原子类映射，并通过 `preflights` 输出静态主题 CSS；该 preset 是可选适配层，不替代 `./generator`、Vite 插件或 CLI，`themeList` 中的 extra-color key 会自动映射：
+`qstUiPreset` 同时兼容 QST 既有 options（`cssReset`、`uiLibs`、`cssLayer`）和 `presetWind3` options（如 `important`、`preflight`、`dark`、`prefix`、`variablePrefix`）。
 
-```ts
-import { defineConfig, presetWind4 } from 'unocss';
-import { qstUiPreset } from '@itshixun/qst-ui-system/unocss';
-
-export default defineConfig({
-  presets: [presetWind4(), qstUiPreset({ themeList: hostThemeList })],
-});
-```
+`generateUnocssTheme()` 保留为底层/兼容 API，返回类型仍显式包含 `colors.primary`、`secondary`、`success`、`warning`、`danger`、`info` 六个主色尺度以及 `colors.extra`，并提供 `presetWind4` 兼容的 `radius`、`text`、`leading` 与 `spacing` 字段；新接入统一使用 `qstUiPreset()`。若遗留项目仍直接用 `generateUnocssTheme()` 搭配 `presetWind4`，断点键为 `breakpoint`（单数）。
 
 ## Token 与原子类对照表
 
@@ -355,6 +368,8 @@ export default defineConfig({
 | `font-size`      | `--el-font-size-base`、`--el-font-size-large`      | `text-size-base`、`text-size-large`、`text-size-extra-small`                                                   | 也提供 `text-base`、`text-large` 等简写                                                     |
 | `component-size` | `--el-component-size`、`--el-component-size-large` | `w-component-size`、`h-component-size`、`w-component-size-large`、`p-component-size`、`leading-component-size` | `DEFAULT` 使用 `component-size`                                                             |
 | `extra-color`    | `--el-extra-color-brand`                           | `bg-extra-brand`、`text-extra-brand`、`border-extra-brand`                                                     | 从 `ThemeConfig` 的 `extra-color` key 自动注册；运行时动态 key 可用 `extraColorConfig` 补充 |
+
+> `qstUiPreset()` 基于 `presetWind3`，额外支持 `right-spacing-xxxs`、`-right-spacing-xxxs`、`inset-spacing-md`、`translate-x-spacing-sm`、`basis-spacing-sm` 等命名 spacing 类；负值也可使用 `...-negative` 形式。
 
 ## 发布产物
 

@@ -2,17 +2,15 @@ import {
   defineConfig,
   presetAttributify,
   presetIcons,
-  presetWind4,
   transformerDirectives,
   transformerVariantGroup,
 } from 'unocss';
-import type { Theme } from 'unocss/preset-wind4';
 import { defaultThemeList } from '@itshixun/qst-ui-system/generator';
-import { generateUnocssTheme } from '@itshixun/qst-ui-system/unocss';
+import { qstUiPreset } from '@itshixun/qst-ui-system/unocss';
 
-// 使用 merge 导致 VS Code 假死，改用 Object.assign 覆盖 breakpoint
-export const theme: Theme = Object.assign(generateUnocssTheme({ themeList: defaultThemeList }), {
-  breakpoint: {
+// qstUiPreset 已内置 presetWind3；使用 Wind3 的 breakpoints 键覆盖断点
+export const theme = {
+  breakpoints: {
     sm: '640px',
     md: '768px',
     lg: '1024px',
@@ -28,7 +26,7 @@ export const theme: Theme = Object.assign(generateUnocssTheme({ themeList: defau
     W1550: '1550px',
     W1600: '1600px',
   },
-});
+};
 
 export const uplusIconCollection = {
   // uplus logo
@@ -37,7 +35,7 @@ export const uplusIconCollection = {
 
 export default defineConfig({
   presets: [
-    presetWind4(),
+    qstUiPreset({ themeList: defaultThemeList }),
     presetAttributify(),
     presetIcons({
       scale: 1,

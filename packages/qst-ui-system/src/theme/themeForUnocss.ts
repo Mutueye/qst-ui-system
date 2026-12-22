@@ -1,3 +1,6 @@
+import { presetWind3 } from 'unocss/preset-wind3';
+import type { PresetWind3Options, Theme as PresetWind3Theme } from 'unocss/preset-wind3';
+import type { Preflight, Preset } from 'unocss';
 import { defaultThemeList } from './defaultThemeList';
 import { DayNightModeEnum, ThemeCategory, cssVarCodex } from './types';
 import type { ExtraColorConfig, UILib, UITheme } from './types';
@@ -385,8 +388,22 @@ export const generateUnocssTheme = (
   };
 };
 
+/** 判断是否为可递归合并的普通对象 */
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** 深度合并主题对象；override 中的值优先，数组视为不可拆分值 */
+const mergeThemeObjects = (base: object, override: object): Record<string, unknown> => {
+  const result: Record<string, unknown> = { ...base };
+  for (const [key, value] of Object.entries(override)) {
+    const current = result[key];
+    result[key] = isRecord(current) && isRecord(value) ? mergeThemeObjects(current, value) : value;
+  }
+  return result;
+};
+
 /** `qstUiPreset` 的选项 */
-export interface QstUiUnoPresetOptions {
+export interface QstUiUnoPresetOptions extends PresetWind3Options {
   /** 构建期主题列表，默认使用 defaultThemeList */
   themeList?: UITheme[];
   /** CSS 变量命名空间，默认 `--el` */
@@ -402,38 +419,55 @@ export interface QstUiUnoPresetOptions {
 }
 
 /** UnoCSS preflight 结构 */
-export interface QstUiUnoPreflight {
-  getCSS: () => string;
-}
+export type QstUiUnoPreflight = Preflight<PresetWind3Theme>;
 
-/** UnoCSS preset 结构 */
-export interface QstUiUnoPreset {
+/** 基于 presetWind3 的 UnoCSS preset 结构 */
+export type QstUiUnoPreset = Preset<PresetWind3Theme> & {
   name: string;
-  theme: GeneratedUnocssTheme;
+  theme: GeneratedUnocssTheme & PresetWind3Theme;
   preflights: QstUiUnoPreflight[];
-}
+};
 
-/** UnoCSS 可选适配 preset：生成变量原子类映射，并通过 preflights 输出静态主题 CSS */
+/**
+ * QST UnoCSS preset。
+ *
+ * 基于 UnoCSS `presetWind3` 实现，内置 QST 主题映射与静态主题 CSS preflight。
+ * 使用 qst-ui-system + UnoCSS 时应将其作为唯一 Wind 基础 preset，不要重复注册
+ * `presetWind3()` 或 `presetWind4()`。
+ */
 export const qstUiPreset = (options: QstUiUnoPresetOptions = {}): QstUiUnoPreset => {
-  const { themeList = defaultThemeList, namespace = '--el', cssReset, uiLibs, cssLayer, extraColorConfig } = options;
+  const {
+    themeList = defaultThemeList,
+    namespace = '--el',
+    cssReset,
+    uiLibs,
+    cssLayer,
+    extraColorConfig,
+    ...wind3Options
+  } = options;
+  const basePreset = presetWind3(wind3Options);
+  const qstTheme = generateUnocssTheme({
+    namespace,
+    themeList,
+    ...(extraColorConfig !== undefined ? { extraColorConfig } : {}),
+  });
+  const theme = mergeThemeObjects(basePreset.theme ?? {}, qstTheme) as unknown as GeneratedUnocssTheme &
+    PresetWind3Theme;
+  const qstPreflight: QstUiUnoPreflight = {
+    getCSS: () =>
+      generateThemeCss({
+        themeList,
+        namespace,
+        ...(cssReset !== undefined ? { cssReset } : {}),
+        ...(uiLibs !== undefined ? { uiLibs } : {}),
+        ...(cssLayer !== undefined ? { cssLayer } : {}),
+      }).css,
+  };
+
   return {
+    ...basePreset,
     name: 'qst-ui-system',
-    theme: generateUnocssTheme({
-      namespace,
-      themeList,
-      ...(extraColorConfig !== undefined ? { extraColorConfig } : {}),
-    }),
-    preflights: [
-      {
-        getCSS: () =>
-          generateThemeCss({
-            themeList,
-            namespace,
-            ...(cssReset !== undefined ? { cssReset } : {}),
-            ...(uiLibs !== undefined ? { uiLibs } : {}),
-            ...(cssLayer !== undefined ? { cssLayer } : {}),
-          }).css,
-      },
-    ],
+    theme,
+    preflights: [qstPreflight, ...(basePreset.preflights ?? [])],
   };
 };

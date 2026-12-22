@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import postcss, { type AtRule } from 'postcss';
-import { createGenerator, presetWind4 } from 'unocss';
+import { createGenerator } from 'unocss';
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import {
   DEFAULT_NORMALIZE_CSS_LAYER,
@@ -418,15 +418,12 @@ describe('static theme css support', () => {
 
   it('emits preflight css through the UnoCSS generator', async () => {
     const uno = await createGenerator({
-      presets: [
-        presetWind4(),
-        qstUiPreset({ themeList: cloneThemeList(), cssLayer: 'qst-ui-system' }),
-      ],
+      presets: [qstUiPreset({ themeList: cloneThemeList(), cssLayer: 'qst-ui-system' })],
     });
     const { css } = await uno.generate('text-primary', { preflights: true });
     expect(css).toContain('@layer qst-ui-normalize, element-plus, qst-ui-system;');
     expect(css).toContain('@layer qst-ui-normalize {');
-    expect(css).toContain('color-mix(in srgb, var(--el-color-primary)');
+    expect(css).toContain('color:var(--el-color-primary)');
   });
 
   it('builds an uno preset with theme mapping and preflight css', () => {
@@ -436,9 +433,12 @@ describe('static theme css support', () => {
       extraColorConfig: { brand: '' },
     });
     expect(preset.name).toBe('qst-ui-system');
+    expect(preset.rules?.length).toBeGreaterThan(0);
     expect(preset.theme.colors.primary.DEFAULT).toBe('var(--el-color-primary)');
     expect(preset.theme.colors.extra.brand).toBe('var(--el-extra-color-brand)');
-    expect(preset.preflights[0].getCSS()).toContain('--el-color-primary');
+    expect(preset.preflights[0]?.getCSS({ theme: preset.theme, generator: {} as never })).toContain(
+      '--el-color-primary',
+    );
     expect(generateUnocssTheme('--el').colors.theme).toBe('var(--el-color-primary)');
   });
 });

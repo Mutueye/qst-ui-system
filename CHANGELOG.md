@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.5.0 - 2026-12-22
+
+### Added
+
+- `qstUiPreset` 改为基于 UnoCSS `presetWind3` 的完整 preset，内置 `presetWind3` 的 rules、shortcuts、variants、preflights、extractor 等能力。
+- `qstUiPreset` 深度合并 QST 主题与 Wind3 默认主题，QST token 覆盖同名项，同时保留 Wind3 默认能力；支持透传 `important`、`preflight`、`dark`、`prefix`、`variablePrefix` 等 `presetWind3` options。
+- `qstUiPreset` 继续支持 `themeList`、`namespace`、`cssReset`、`uiLibs`、`cssLayer`、`extraColorConfig`，并保留静态主题 CSS preflight。
+
+### Fixed
+
+- 修复基于 `presetWind4` 时 `right-spacing-xxxs`、`-right-spacing-xxxs`、`inset-spacing-*`、`translate-x-spacing-*`、`basis-spacing-*` 等 QST 命名 spacing 原子类无法识别的问题；`qstUiPreset` 以 `presetWind3` 为基础后可正常生成。
+
+### Changed
+
+- 版本升级至 `0.5.0`。
+- 使用 `@itshixun/qst-ui-system` + UnoCSS 时，必须以 `qstUiPreset()` 作为唯一 Wind 基础 preset，不得单独注册 `presetWind3()` 或 `presetWind4()`。
+- `qstUiPreset()` 已内置 `presetWind3`，不再需要与 `presetWind4()` 组合使用；`examples/main/uno.config.ts` 已迁移为 `presets: [qstUiPreset(...)]`，断点配置键改为 `breakpoints`。
+- `generateUnocssTheme()` 保留为底层/兼容 API，继续提供 `presetWind4` 兼容的 `radius`、`text`、`leading` 与 `spacing` 字段。
+- 新增 `unocss` optional peerDependency 与 devDependency；Rollup 将 `unocss/preset-wind3` 标记为 external。
+- 同步更新根目录、包内及 `examples/main` README 的 UnoCSS 接入与 `0.4.x -> 0.5.0` 迁移说明。
+
 ## 0.4.6 - 2026-12-21
 
 ### Added

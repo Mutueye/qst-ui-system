@@ -1,6 +1,6 @@
 {
   "name": "@itshixun/qst-ui-system",
-  "version": "0.4.6",
+  "version": "0.5.0",
   "description": "qst ui system",
   "author": "mutueye <mutuyueniao@gmail.com>",
   "license": "MIT",
@@ -74,6 +74,14 @@
   "dependencies": {
     "color2k": "^2.0.3"
   },
+  "peerDependencies": {
+    "unocss": "^66.14.0"
+  },
+  "peerDependenciesMeta": {
+    "unocss": {
+      "optional": true
+    }
+  },
   "devDependencies": {
     "@eslint/js": "^9.18.0",
     "@rollup/plugin-terser": "^0.4.4",
@@ -106,7 +114,8 @@
     "stylelint-config-recommended-vue": "^1.6.0",
     "stylelint-config-standard": "^37.0.0",
     "typescript": "6.0.3",
-    "typescript-eslint": "^8.75.0"
+    "typescript-eslint": "^8.75.0",
+    "unocss": "^66.14.0"
   },
   "lint-staged": {
     "*.{vue,js,ts,jsx,tsx,md,json}": "eslint --fix"

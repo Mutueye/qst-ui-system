@@ -1,4 +1,4 @@
-import { createGenerator, presetWind4 } from 'unocss';
+import { createGenerator } from 'unocss';
 import { describe, expect, it } from 'vite-plus/test';
 import { ThemeCategory } from '@itshixun/qst-ui-system';
 import { defineTheme } from '@itshixun/qst-ui-system/generator';
@@ -90,7 +90,7 @@ describe('unocss extra colors', () => {
     expect(preset.theme.colors.extra.brand).toBe('var(--el-extra-color-brand)');
 
     const uno = await createGenerator({
-      presets: [presetWind4(), preset],
+      presets: [preset],
     });
     const { css } = await uno.generate(
       'bg-extra-brand text-extra-darkonly border-extra-lightonly',
@@ -99,15 +99,9 @@ describe('unocss extra colors', () => {
       },
     );
 
-    expect(css).toContain(
-      'background-color:color-mix(in srgb, var(--el-extra-color-brand) var(--un-bg-opacity), transparent)',
-    );
-    expect(css).toContain(
-      'color:color-mix(in srgb, var(--el-extra-color-darkonly) var(--un-text-opacity), transparent)',
-    );
-    expect(css).toContain(
-      'border-color:color-mix(in srgb, var(--el-extra-color-lightonly) var(--un-border-opacity), transparent)',
-    );
+    expect(css).toContain('background-color:var(--el-extra-color-brand)');
+    expect(css).toContain('color:var(--el-extra-color-darkonly)');
+    expect(css).toContain('border-color:var(--el-extra-color-lightonly)');
   });
 
   it('exposes presetWind4-compatible theme mappings while retaining legacy fields', () => {
@@ -122,28 +116,48 @@ describe('unocss extra colors', () => {
     expect(theme.lineHeight['component-size']).toBe('var(--el-component-size)');
   });
 
-  it('generates presetWind4 utilities for QST theme tokens and configured breakpoints', async () => {
+  it('generates presetWind3-based QST utilities and configured breakpoints', async () => {
     const preset = qstUiPreset({ cssLayer: false });
     const uno = await createGenerator({
-      presets: [presetWind4(), preset],
+      presets: [preset],
       theme: unoConfigTheme,
     });
     const { css } = await uno.generate(
-      'bg-primary color-text-regular rounded-base text-size-medium text-base leading-component-size p-spacing-sm w-component-size-large md:flex W1200:grid-cols-2',
+      'bg-primary color-text-regular rounded-base text-size-medium text-base leading-component-size p-spacing-sm w-component-size-large right-spacing-xxxs -right-spacing-xxxs bg-red-500 p-4 md:flex W1200:grid-cols-2',
       { preflights: false },
     );
 
-    expect(css).toContain('border-radius:var(--radius-base)');
-    expect(css).toContain('font-size:var(--text-medium-fontSize)');
-    expect(css).toContain('font-size:var(--text-base-fontSize)');
-    expect(css).toContain('line-height:var(--leading-component-size)');
-    expect(css).toContain('padding:var(--spacing-spacing-sm)');
-    expect(css).toContain('width:var(--spacing-component-size-large)');
-    expect(css).toContain('color-mix(in srgb, var(--el-color-primary)');
-    expect(css).toContain('color-mix(in srgb, var(--el-text-color-regular)');
+    expect(css).toContain('border-radius:var(--el-border-radius-base)');
+    expect(css).toContain('font-size:var(--el-font-size-medium)');
+    expect(css).toContain('font-size:var(--el-font-size-base)');
+    expect(css).toContain('line-height:var(--el-component-size)');
+    expect(css).toContain('padding:var(--el-spacing-sm)');
+    expect(css).toContain('width:var(--el-component-size-large)');
+    expect(css).toContain('right:var(--el-spacing-xxxs)');
+    expect(css).toContain('right:calc(var(--el-spacing-xxxs) * -1)');
+    expect(css).toContain('background-color:var(--el-color-primary)');
+    expect(css).toContain('color:var(--el-text-color-regular)');
+    expect(css).toContain('background-color:rgb(239 68 68 / var(--un-bg-opacity))');
+    expect(css).toContain('padding:1rem');
     expect(css).toContain('@media (min-width: 768px){');
     expect(css).toContain('.md\\:flex{display:flex;}');
     expect(css).toContain('@media (min-width: 1200px){');
     expect(css).toContain('.W1200\\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr));}');
+  });
+
+  it('includes presetWind3 capabilities and forwards presetWind3 options', async () => {
+    const preset = qstUiPreset({ cssLayer: false, important: true });
+
+    expect(preset.rules?.length).toBeGreaterThan(0);
+    expect(preset.shortcuts?.length).toBeGreaterThan(0);
+    expect(preset.variants?.length).toBeGreaterThan(0);
+    expect(preset.preflights?.length).toBeGreaterThan(0);
+
+    const uno = await createGenerator({ presets: [preset] });
+    const { css } = await uno.generate('bg-red-500 p-4 right-spacing-xxxs', { preflights: false });
+
+    expect(css).toContain('background-color:rgb(239 68 68 / var(--un-bg-opacity)) !important');
+    expect(css).toContain('padding:1rem !important');
+    expect(css).toContain('right:var(--el-spacing-xxxs) !important');
   });
 });

@@ -475,17 +475,17 @@ import Unocss from 'unocss/vite';
 import {
   presetAttributify,
   presetIcons,
-  presetWind4,
   transformerDirectives,
   transformerVariantGroup,
 } from 'unocss';
+import { qstUiPreset } from '@itshixun/qst-ui-system/unocss';
 
 export default defineConfig({
   plugins: [
     vue(),
     Unocss({
       presets: [
-        presetWind4(),
+        qstUiPreset(),
         presetAttributify(),
         presetIcons({
           scale: 1.2,
@@ -498,6 +498,8 @@ export default defineConfig({
   ...
 });
 ```
+
+使用 `qst-ui-system` + UnoCSS 时，必须以 `qstUiPreset()` 作为唯一 Wind 基础 preset，不要额外注册 `presetWind3()` 或 `presetWind4()`；`qstUiPreset()` 已内置 `presetWind3`，自定义断点使用 `breakpoints` 键。
 
 在vite入口文件`main.ts`中引入unocss
 

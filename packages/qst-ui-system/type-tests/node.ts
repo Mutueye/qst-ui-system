@@ -13,6 +13,8 @@ const legacyTheme: UITheme = resolvedTheme;
 const themeCss = generateThemeCss({ themeList: [theme] });
 const unoTheme = generateUnocssTheme();
 const preset = qstUiPreset();
+const configuredPreset = qstUiPreset({ important: true, preflight: false });
+const presetRuleCount: number = configuredPreset.rules?.length ?? 0;
 const plugin = qstUiThemeCss({ themeList: [theme] });
 
 const mainColors: Record<UnocssMainColorName, string> = {
@@ -41,6 +43,7 @@ void [
   themeCss,
   mainColors,
   presetPrimary,
+  presetRuleCount,
   primaryLevel,
   radiusBase,
   textMediumFontSize,
