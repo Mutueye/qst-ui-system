@@ -26,7 +26,7 @@
       <div class="flex flex-col flex-1 h-full">
         <div
           class="flex flex-row h-74px flex-shrink-0 mx-spacing items-center justify-between relative border-b border-border-light">
-          <div class="text-size-large font-semibold flex-1 min-w-0 truncate">
+          <div class="text-size-large font-semibold flex-1 min-w-0 truncate color-text-primary">
             {{ currentThemeData.name }}
           </div>
           <el-dropdown @command="handleDropdownCmd">
@@ -69,7 +69,9 @@
       class="flex flex-col flex-1 min-w-0 ml-spacing h-full rounded-8px min-h-0 bg-bg border border-solid border-border-light">
       <div
         class="flex flex-row h-74px flex-shrink-0 mx-spacing items-center justify-between relative border-b border-border-light">
-        <div class="text-size-large font-semibold flex-1 min-w-0 truncate">预览</div>
+        <div class="text-size-large font-semibold flex-1 min-w-0 truncate color-text-primary">
+          预览
+        </div>
       </div>
       <el-scrollbar>
         <MainColorPreview />

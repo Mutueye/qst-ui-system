@@ -9,7 +9,7 @@
         class="grid grid-cols-2 W1600:grid-cols-4"
         :style="{ gap: `var(${item.cssVar})`, gridGap: `var(${item.cssVar})` }">
         <div
-          class="bg-bg-secondary h-component-size rounded-base flex items-center justify-center text-size-extra-small col-span-full">
+          class="bg-bg-secondary color-text-regular h-component-size rounded-base flex items-center justify-center text-size-extra-small col-span-full">
           {{ item.type }}: {{ item.val }}
         </div>
         <div class="bg-bg-secondary h-component-size rounded-base" />

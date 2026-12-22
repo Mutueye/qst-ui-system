@@ -11,7 +11,7 @@
       </div>
       <div
         v-if="!selected"
-        class="text-size-extra-small font-semibold truncate flex-1 ml-spacing-xxs">
+        class="text-size-extra-small font-semibold truncate flex-1 ml-spacing-xxs color-text-primary">
         {{ themeName }}
       </div>
     </div>
