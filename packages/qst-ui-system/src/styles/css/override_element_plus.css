@@ -145,6 +145,8 @@
 }
 
 .el-radio-button__inner {
+  --el-button-bg-color: var(--el-bg-color);
+  --el-button-disabled-bg-color: var(--el-bg-color);
   display: inline-flex;
   flex-direction: row;
   align-items: center;
@@ -175,6 +177,8 @@
 }
 
 .el-checkbox-button__inner {
+  --el-button-bg-color: var(--el-bg-color);
+  --el-button-disabled-bg-color: var(--el-bg-color);
   display: inline-flex;
   flex-direction: row;
   align-items: center;

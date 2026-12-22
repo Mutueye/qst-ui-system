@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.2 - 2026-12-22
+
+### Fixed
+
+- 修复 dark 模式下 Element Plus radio/checkbox 按钮组因 `fill-color-blank` 透明导致相邻按钮 outline 叠加、边框显示为 2px 的问题；按钮 inner 现在使用不透明背景变量，同时保留选中、勾选与禁用状态色。
+
+### Changed
+
+- 版本升级至 `0.5.2`。
+- 补充 radio/checkbox button 背景变量覆盖的分层回归测试。
+
 ## 0.5.1 - 2026-12-22
 
 ### Fixed

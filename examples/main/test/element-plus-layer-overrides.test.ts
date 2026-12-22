@@ -158,4 +158,37 @@ describe('element-plus layer overrides', () => {
       ]),
     );
   });
+
+  it('keeps radio and checkbox button inner backgrounds opaque without overriding state colors', () => {
+    document.body.innerHTML = `
+      <div class="el-radio-button">
+        <span class="el-radio-button__inner" data-role="radio"></span>
+      </div>
+      <div class="el-checkbox-button">
+        <span class="el-checkbox-button__inner" data-role="checkbox"></span>
+      </div>
+    `;
+    const rules = getThemeLayerRules();
+    const getInner = (role: string) => document.querySelector(`[data-role="${role}"]`) as Element;
+    const backgroundVars = ['--el-button-bg-color', '--el-button-disabled-bg-color'];
+    const expectedVars = [
+      '--el-button-bg-color:var(--el-bg-color)',
+      '--el-button-disabled-bg-color:var(--el-bg-color)',
+    ];
+
+    expect(
+      matchingDecls(rules, getInner('radio'), '.el-radio-button__inner', backgroundVars),
+    ).toEqual(expect.arrayContaining(expectedVars));
+    expect(
+      matchingDecls(rules, getInner('checkbox'), '.el-checkbox-button__inner', backgroundVars),
+    ).toEqual(expect.arrayContaining(expectedVars));
+    expect(
+      matchingDecls(rules, getInner('radio'), '.el-radio-button__inner', ['background-color']),
+    ).toEqual([]);
+    expect(
+      matchingDecls(rules, getInner('checkbox'), '.el-checkbox-button__inner', [
+        'background-color',
+      ]),
+    ).toEqual([]);
+  });
 });
