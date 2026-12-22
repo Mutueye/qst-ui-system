@@ -2,7 +2,7 @@ import { mix, parseToRgba, toHex } from 'color2k';
 import normalizeStyles from '../styles/css/normalize.css';
 import overrideElementPlusStyles from '../styles/css/override_element_plus.css';
 import { DayNightModeEnum, MixModeEnum, ThemeCategory } from './types';
-import type { ThemeConfig, ThemeCssParts, ThemeOption, UILib } from './types';
+import type { ThemeConfig, ThemeCssParts, ThemeOption, UILib, UITheme } from './types';
 import {
   assertValidCssLayer,
   assertValidNamespace,
@@ -150,6 +150,28 @@ const warnUnsupportedUiLibs = (uiLibs: readonly UILib[]) => {
   );
 };
 
+/** 生成包含通用主题类与所有主题名的根选择器集合 */
+const getThemeSelectors = (themeList: readonly UITheme[]): string[] => [
+  ...new Set([`.${THEME_BASE_CLASS}`, ...themeList.map((theme) => `.${escapeCssIdentifier(theme.name)}`)]),
+];
+
+/** 生成局部 light/dark 模式选择器，覆盖同元素、后代和祖先三类组合 */
+const getLocalModeSelectors = (themeSelectors: readonly string[], namespace: string) => {
+  const selectorsFor = (mode: DayNightModeEnum) => {
+    const modeClass = `${namespace}-${mode}`;
+    return themeSelectors.flatMap((selector) => [
+      `${selector}.${modeClass}`,
+      `${selector} .${modeClass}`,
+      `.${modeClass} ${selector}`,
+    ]);
+  };
+
+  return {
+    light: selectorsFor(DayNightModeEnum.light),
+    dark: selectorsFor(DayNightModeEnum.dark),
+  };
+};
+
 const generateComponentOverrideStyles = (option: ThemeOption): string => {
   assertValidThemeOption(option);
   const namespace = option.namespace ?? '--el';
@@ -164,23 +186,23 @@ const generateComponentOverrideStyles = (option: ThemeOption): string => {
     styleStr += stripCssCharset(overrideElementPlusStyles).split('--el').join(namespace);
   }
 
-  const themeSelectors = [
-    ...new Set([`.${THEME_BASE_CLASS}`, ...themeList.map((theme) => `.${escapeCssIdentifier(theme.name)}`)]),
-  ];
+  const themeSelectors = getThemeSelectors(themeList);
+  const localModeSelectors = getLocalModeSelectors(themeSelectors, namespace);
+  const componentScopeSelectors = [...themeSelectors, ...localModeSelectors.dark, ...localModeSelectors.light];
   const replacePlaceholder = (styles: string, placeholder: string, replacement: string) =>
     styles.split(placeholder).join(replacement);
 
   styleStr = replacePlaceholder(
     styleStr,
     '.theme-name-placeholder.dark',
-    themeSelectors.map((selector) => `${selector}.dark`).join(',')
+    [...themeSelectors.map((selector) => `${selector}.dark`), ...localModeSelectors.dark].join(',')
   );
   styleStr = replacePlaceholder(
     styleStr,
     '.dark .theme-name-placeholder',
     themeSelectors.map((selector) => `.dark ${selector}`).join(',')
   );
-  styleStr = replacePlaceholder(styleStr, '.theme-name-placeholder', themeSelectors.join(','));
+  styleStr = replacePlaceholder(styleStr, '.theme-name-placeholder', componentScopeSelectors.join(','));
   styleStr += generateThemeBaseRule(namespace, `.${THEME_BASE_CLASS}`);
 
   return styleStr;
@@ -212,17 +234,18 @@ export const generateThemeVariableStyles = (option: ThemeOption): string => {
 
   for (const theme of themeList) {
     const themeSelector = `.${escapeCssIdentifier(theme.name)}`;
+    const localModeSelectors = getLocalModeSelectors([themeSelector], namespace);
     for (const mode of Object.values(DayNightModeEnum)) {
       const themeStyleStr = generateCssVarList({
         namespace,
         themeConfig: theme.config[mode],
         mode,
       });
-      if (mode === DayNightModeEnum.light) {
-        styleStr += `${themeSelector}, ${themeSelector}.${mode}, ${themeSelector} .${namespace + '-' + mode}, .${namespace + '-' + mode} ${themeSelector} { color-scheme: light; ${themeStyleStr} }`;
-      } else {
-        styleStr += `${themeSelector}.${mode}, ${themeSelector} .${namespace + '-' + mode}, .${namespace + '-' + mode} ${themeSelector} { color-scheme: dark; ${themeStyleStr} }`;
-      }
+      const modeSelectors =
+        mode === DayNightModeEnum.light
+          ? [`${themeSelector}`, `${themeSelector}.${mode}`, ...localModeSelectors.light]
+          : [`${themeSelector}.${mode}`, ...localModeSelectors.dark];
+      styleStr += `${modeSelectors.join(', ')} { color-scheme: ${mode}; ${themeStyleStr} }`;
     }
     styleStr += generateThemeBaseRule(namespace, themeSelector);
   }

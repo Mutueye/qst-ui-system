@@ -48,6 +48,18 @@ const parseLayeredCss = (css: string) => {
   return { layerStatements, layerBlocks };
 };
 
+const getCssRules = (css: string) => {
+  const rules: Array<{ selectors: string[]; declarations: Record<string, string> }> = [];
+  postcss.parse(css).walkRules((rule) => {
+    const declarations: Record<string, string> = {};
+    rule.walkDecls((declaration) => {
+      declarations[declaration.prop] = declaration.value;
+    });
+    rules.push({ selectors: [...rule.selectors], declarations });
+  });
+  return rules;
+};
+
 describe('static theme css support', () => {
   beforeEach(() => {
     localStorage.clear();
@@ -170,6 +182,110 @@ describe('static theme css support', () => {
     ]);
     expect(layerBlocks.get('qst-ui-system')?.toString()).not.toContain('body div');
     expect(parts.base).toContain('body div');
+  });
+
+  it('redeclares element-plus derived variables on local light and dark scopes', () => {
+    const themeList = cloneThemeList();
+    const parts = generateThemeCss({
+      themeList,
+      namespace: '--el',
+      uiLibs: 'element-plus',
+      cssLayer: false,
+    });
+    const baseRules = getCssRules(parts.base);
+    const overrideRule = baseRules.find(
+      (rule) => rule.declarations['--el-disabled-bg-color'] === 'var(--el-fill-color-light)',
+    );
+
+    expect(overrideRule).toBeTruthy();
+    expect(overrideRule?.declarations['--el-disabled-text-color']).toBe(
+      'var(--el-text-color-placeholder)',
+    );
+    expect(overrideRule?.declarations['--el-disabled-border-color']).toBe(
+      'var(--el-border-color-light)',
+    );
+    expect(overrideRule?.declarations['--el-border']).toBe(
+      'var(--el-border-width) var(--el-border-style) var(--el-border-color)',
+    );
+
+    const themeSelectors = [THEME_BASE_CLASS, ...themeList.map((theme) => theme.name)];
+    for (const themeSelector of themeSelectors) {
+      expect(overrideRule?.selectors).toContain(`.${themeSelector}.--el-dark`);
+      expect(overrideRule?.selectors).toContain(`.${themeSelector} .--el-dark`);
+      expect(overrideRule?.selectors).toContain(`.--el-dark .${themeSelector}`);
+      expect(overrideRule?.selectors).toContain(`.${themeSelector}.--el-light`);
+      expect(overrideRule?.selectors).toContain(`.${themeSelector} .--el-light`);
+      expect(overrideRule?.selectors).toContain(`.--el-light .${themeSelector}`);
+    }
+
+    const darkMaskRule = baseRules.find(
+      (rule) =>
+        rule.declarations['--el-mask-color'] === 'rgb(0 0 0 / 80%)' &&
+        rule.selectors.includes('.athena.dark'),
+    );
+    expect(darkMaskRule?.selectors).toContain('.athena.--el-dark');
+    expect(darkMaskRule?.selectors).toContain('.athena .--el-dark');
+    expect(darkMaskRule?.selectors).toContain('.--el-dark .athena');
+
+    const legacyDarkMaskRule = baseRules.find(
+      (rule) =>
+        rule.declarations['--el-mask-color'] === 'rgb(0 0 0 / 80%)' &&
+        rule.selectors.includes('.dark .athena'),
+    );
+    expect(legacyDarkMaskRule).toBeTruthy();
+  });
+
+  it('emits local mode selectors for theme variables and custom namespaces', () => {
+    const themeList = cloneThemeList();
+    const parts = generateThemeCss({
+      themeList,
+      namespace: '--el',
+      uiLibs: 'element-plus',
+      cssLayer: false,
+    });
+    const variableRules = getCssRules(parts.variables);
+
+    for (const theme of themeList) {
+      const darkRule = variableRules.find(
+        (rule) =>
+          rule.declarations['color-scheme'] === 'dark' &&
+          rule.selectors.includes(`.${theme.name}.dark`),
+      );
+      expect(darkRule?.selectors).toContain(`.${theme.name}.--el-dark`);
+      expect(darkRule?.selectors).toContain(`.${theme.name} .--el-dark`);
+      expect(darkRule?.selectors).toContain(`.--el-dark .${theme.name}`);
+
+      const lightRule = variableRules.find(
+        (rule) =>
+          rule.declarations['color-scheme'] === 'light' &&
+          rule.selectors.includes(`.${theme.name}.light`),
+      );
+      expect(lightRule?.selectors).toContain(`.${theme.name}.--el-light`);
+      expect(lightRule?.selectors).toContain(`.${theme.name} .--el-light`);
+      expect(lightRule?.selectors).toContain(`.--el-light .${theme.name}`);
+    }
+
+    const customParts = generateThemeCss({
+      themeList,
+      namespace: '--foo',
+      uiLibs: 'element-plus',
+      cssLayer: false,
+    });
+    const customOverrideRule = getCssRules(customParts.base).find(
+      (rule) => rule.declarations['--foo-disabled-bg-color'] === 'var(--foo-fill-color-light)',
+    );
+    expect(customOverrideRule?.selectors).toContain('.athena.--foo-dark');
+    expect(customOverrideRule?.selectors).toContain('.athena .--foo-dark');
+    expect(customOverrideRule?.selectors).toContain('.--foo-dark .athena');
+    expect(customOverrideRule?.selectors).toContain('.athena.--foo-light');
+    expect(customOverrideRule?.selectors).toContain('.athena .--foo-light');
+    expect(customOverrideRule?.selectors).toContain('.--foo-light .athena');
+
+    const customDarkVariableRule = getCssRules(customParts.variables).find(
+      (rule) =>
+        rule.declarations['color-scheme'] === 'dark' && rule.selectors.includes('.athena.dark'),
+    );
+    expect(customDarkVariableRule?.selectors).toContain('.athena.--foo-dark');
   });
 
   it('supports custom theme layers, cssReset false, and cssLayer false', () => {
