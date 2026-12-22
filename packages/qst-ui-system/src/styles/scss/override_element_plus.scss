@@ -34,8 +34,10 @@
   --el-border-width: 1px;
   --el-border-style: solid;
   --el-border-color-hover: var(--el-text-color-disabled);
+  --el-border-color-extra-light: var(--el-border-color-exlighter);
   --el-border: var(--el-border-width) var(--el-border-style) var(--el-border-color);
   --el-svg-monochrome-grey: var(--el-border-color);
+  --el-fill-color-extra-light: var(--el-fill-color-exlighter);
 
   &.dark {
     --el-mask-color: rgb(0 0 0 / 80%);
