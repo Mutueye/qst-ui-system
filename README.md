@@ -195,6 +195,21 @@ setThemeClassByIndex(1);
 
 重复调用 `initQstTheme` 更换或清空 `themeList` 时，库会清理之前管理的旧主题 class，保留 `qst-theme` 和宿主自定义 class；首次初始化仍支持 HTML/SSR 预置的有效主题 class。
 
+### 局部 light/dark 模式
+
+在已有主题作用域的子树中，可通过 `--el-dark` / `--el-light` 覆盖局部模式，无需切换全局主题：
+
+```html
+<html class="qst-theme athena">
+  <body>
+    <section class="--el-dark">...</section>
+    <section class="--el-light">...</section>
+  </body>
+</html>
+```
+
+也支持在局部根元素同时指定主题与模式，例如 `class="athena dark"` 或 `class="athena --el-dark"`。局部模式会同时重声明主题原始 token 与 Element Plus 派生变量，确保 pagination 等使用这些变量的组件禁用色、边框色与当前局部模式一致；同时会在局部作用域重新声明默认文字颜色为当前模式的 `--el-text-color-primary`，未显式设置颜色的元素和后代也会跟随局部 light/dark 切换。默认字色规则使用低优先级选择器，不会覆盖显式文字颜色类、内联样式或自定义颜色 class。自定义 `namespace` 时类名按 `${namespace}-dark` / `${namespace}-light` 生成，例如 `namespace: '--foo'` 对应 `--foo-dark` / `--foo-light`。
+
 ## defineTheme
 
 `defineTheme({ name, base, light, dark })` 会与 athena 的默认 light/dark token 合并，并输出完整的 10 类 token。`base` 同时作用于 light 和 dark，`light`/`dark` 覆盖对应模式。

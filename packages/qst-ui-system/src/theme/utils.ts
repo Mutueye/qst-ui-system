@@ -246,6 +246,8 @@ export const generateThemeVariableStyles = (option: ThemeOption): string => {
           ? [`${themeSelector}`, `${themeSelector}.${mode}`, ...localModeSelectors.light]
           : [`${themeSelector}.${mode}`, ...localModeSelectors.dark];
       styleStr += `${modeSelectors.join(', ')} { color-scheme: ${mode}; ${themeStyleStr} }`;
+      // 在模式作用域上重新声明默认字色，避免继承根节点已计算的 color；使用 :where 保持零优先级，不覆盖显式字色。
+      styleStr += `:where(${modeSelectors.join(', ')}) { color: var(${namespace}-text-color-primary); }`;
     }
     styleStr += generateThemeBaseRule(namespace, themeSelector);
   }

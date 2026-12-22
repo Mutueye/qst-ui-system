@@ -288,6 +288,58 @@ describe('static theme css support', () => {
     expect(customDarkVariableRule?.selectors).toContain('.athena.--foo-dark');
   });
 
+  it('sets default text color on local light and dark scopes with zero specificity', () => {
+    const themeList = cloneThemeList();
+    const parts = generateThemeCss({
+      themeList,
+      namespace: '--el',
+      uiLibs: 'element-plus',
+      cssLayer: false,
+    });
+    const colorRules = getCssRules(parts.variables).filter(
+      (rule) => rule.declarations.color === 'var(--el-text-color-primary)',
+    );
+
+    expect(colorRules).toHaveLength(themeList.length * 2);
+
+    for (const theme of themeList) {
+      const darkColorRule = colorRules.find((rule) =>
+        rule.selectors.some((selector) => selector.includes(`.${theme.name}.dark`)),
+      );
+      expect(darkColorRule).toBeTruthy();
+      const darkSelector = darkColorRule?.selectors.join(', ') ?? '';
+      expect(darkSelector.startsWith(':where(')).toBe(true);
+      expect(darkSelector).toContain(`.${theme.name}.--el-dark`);
+      expect(darkSelector).toContain(`.${theme.name} .--el-dark`);
+      expect(darkSelector).toContain(`.--el-dark .${theme.name}`);
+
+      const lightColorRule = colorRules.find((rule) =>
+        rule.selectors.some((selector) => selector.includes(`.${theme.name}.light`)),
+      );
+      expect(lightColorRule).toBeTruthy();
+      const lightSelector = lightColorRule?.selectors.join(', ') ?? '';
+      expect(lightSelector.startsWith(':where(')).toBe(true);
+      expect(lightSelector).toContain(`.${theme.name}.--el-light`);
+      expect(lightSelector).toContain(`.${theme.name} .--el-light`);
+      expect(lightSelector).toContain(`.--el-light .${theme.name}`);
+    }
+
+    const customParts = generateThemeCss({
+      themeList,
+      namespace: '--foo',
+      uiLibs: 'element-plus',
+      cssLayer: false,
+    });
+    const customColorRule = getCssRules(customParts.variables).find(
+      (rule) =>
+        rule.declarations.color === 'var(--foo-text-color-primary)' &&
+        rule.selectors.some((selector) => selector.includes('.athena.dark')),
+    );
+    expect(customColorRule?.selectors[0]).toContain('.athena.--foo-dark');
+    expect(customColorRule?.selectors[0]).toContain('.athena .--foo-dark');
+    expect(customColorRule?.selectors[0]).toContain('.--foo-dark .athena');
+  });
+
   it('supports custom theme layers, cssReset false, and cssLayer false', () => {
     const baseOption = {
       themeList: cloneThemeList(),

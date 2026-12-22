@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.5.1 - 2026-12-22
+
+### Fixed
+
+- 修复局部 `--el-dark` / `--el-light` 作用域只覆盖主题原始 token、Element Plus 派生变量仍继承全局 light 值的问题；派生变量现在在主题根及同元素、后代、祖先局部模式作用域按当前模式重新计算，并支持自定义 namespace。
+- 修复局部 dark/light 模式下未显式设置文字颜色的元素仍继承全局模式计算字色的问题；局部作用域默认文字颜色现在跟随当前模式的 `--el-text-color-primary`，显式文字颜色样式保持优先。
+
+### Changed
+
+- 版本升级至 `0.5.1`。
+- `examples/main` 主题编辑器补充显式 `color-text-primary` / `color-text-regular` 字色类，规范示例字色样式。
+- 同步更新根目录与包内 README 的局部 light/dark 模式说明，补充派生变量与默认文字颜色行为。
+
 ## 0.5.0 - 2026-12-22
 
 ### Added
