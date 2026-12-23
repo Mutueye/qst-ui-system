@@ -25,15 +25,17 @@
   import {
     setThemeVariables,
     cssVarPrepend,
+    setThemeCategoryValue,
     ThemeEditorControlType,
   } from '@/utils/theme/themeManager';
   import type { ThemeEditorCategory } from '@/utils/theme/themeManager';
-  import { DayNightModeEnum, ThemeCategory } from '@itshixun/qst-ui-system';
   import EditorControlItem from './EditorControlItem.vue';
   import ColorEditor from './ColorEditor.vue';
   import ValueEditor from './ValueEditor.vue';
+  import { useThemeMode } from '../../composables/useThemeMode';
 
-  const { isDark, dayNightMode } = useToggleDayNight();
+  const { dayNightMode } = useToggleDayNight();
+  const injectedMode = useThemeMode();
 
   const themeStore = useThemeStore();
   const { currentThemeData, themeList } = storeToRefs(themeStore);
@@ -41,16 +43,13 @@
   const props = defineProps<{ editorCategory: ThemeEditorCategory; showDivider?: boolean }>();
   const { editorCategory } = toRefs(props);
 
-  const targetConfigData = computed(() => {
-    return currentThemeData.value.config[dayNightMode.value][
-      editorCategory.value.category
-    ] as Record<string, string>;
-  });
+  const activeMode = computed(() => injectedMode?.value ?? dayNightMode.value);
 
-  const opsiteModeConfigData = computed(() => {
-    return currentThemeData.value.config[isDark ? DayNightModeEnum.dark : DayNightModeEnum.light][
-      editorCategory.value.category
-    ] as Record<string, string>;
+  const targetConfigData = computed(() => {
+    return currentThemeData.value.config[activeMode.value][editorCategory.value.category] as Record<
+      string,
+      string
+    >;
   });
 
   const configList = computed(() => {
@@ -76,14 +75,14 @@
   };
 
   const onConfigChange = (val: string, configKey: string) => {
-    targetConfigData.value[configKey] = val;
-    // 主题颜色和其他非颜色的配置项，同步修改日/夜间模式的值
-    if (
-      editorCategory.value.category === ThemeCategory.Color ||
-      editorCategory.value.configType === ThemeEditorControlType.Input
-    ) {
-      opsiteModeConfigData.value[configKey] = val;
-    }
+    setThemeCategoryValue(
+      currentThemeData.value,
+      editorCategory.value.category,
+      configKey,
+      val,
+      activeMode.value,
+      editorCategory.value.configType === ThemeEditorControlType.Input,
+    );
     setThemeVariables(themeList.value);
   };
 </script>

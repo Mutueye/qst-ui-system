@@ -1,4 +1,9 @@
-import { ThemeCategory, injectThemeStyle } from '@itshixun/qst-ui-system';
+import {
+  DayNightModeEnum,
+  ThemeCategory,
+  generateCssVarList,
+  injectThemeStyle,
+} from '@itshixun/qst-ui-system';
 import type { UITheme } from '@itshixun/qst-ui-system';
 import { GlobalEventBus } from '@/EventBus';
 
@@ -68,6 +73,57 @@ export const editorCategories: ThemeEditorCategory[] = [
     configType: ThemeEditorControlType.Input,
   },
 ];
+
+export const getEditorCategoryGroups = () => ({
+  colorCategories: editorCategories.filter(
+    (item) => item.configType === ThemeEditorControlType.Color,
+  ),
+  nonColorCategories: editorCategories.filter(
+    (item) => item.configType === ThemeEditorControlType.Input,
+  ),
+});
+
+const parseThemeCssVarList = (css: string): Record<string, string> => {
+  const result: Record<string, string> = {};
+  css.split(';').forEach((declaration) => {
+    const separatorIndex = declaration.indexOf(':');
+    if (separatorIndex === -1) return;
+    const name = declaration.slice(0, separatorIndex).trim();
+    const value = declaration.slice(separatorIndex + 1).trim();
+    if (name.startsWith('--') && value) {
+      result[name] = value;
+    }
+  });
+  return result;
+};
+
+/** 获取指定主题与模式的完整 CSS 变量映射，供局部预览读取当前作用域的值 */
+export const getThemeCssVarMap = (theme: UITheme, mode: DayNightModeEnum): Record<string, string> =>
+  parseThemeCssVarList(
+    generateCssVarList({
+      namespace: cssVarPrepend,
+      themeConfig: theme.config[mode],
+      mode,
+    }),
+  );
+
+/** 按模式更新主题 token；颜色无关字段可同步 light/dark 两套配置 */
+export const setThemeCategoryValue = (
+  theme: UITheme,
+  category: ThemeCategory,
+  token: string,
+  value: string,
+  mode: DayNightModeEnum,
+  syncModes = false,
+): void => {
+  const targetModes = syncModes ? Object.values(DayNightModeEnum) : [mode];
+  targetModes.forEach((targetMode) => {
+    const categoryConfig = theme.config[targetMode][category] as Record<string, string> | undefined;
+    if (categoryConfig) {
+      categoryConfig[token] = value;
+    }
+  });
+};
 
 export const setThemeVariables = (themeList: UITheme[]) => {
   injectThemeStyle({

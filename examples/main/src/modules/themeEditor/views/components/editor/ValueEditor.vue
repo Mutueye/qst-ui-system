@@ -12,7 +12,7 @@
 </template>
 
 <script lang="ts" setup>
-  import { toRefs, ref } from 'vue';
+  import { toRefs, ref, watch } from 'vue';
 
   const props = defineProps<{
     cssValue: string;
@@ -24,7 +24,16 @@
 
   const emit = defineEmits(['change']);
 
+  watch(cssValue, (value) => {
+    if (!editing.value) {
+      inputValue.value = value;
+    }
+  });
+
   const toggleEditMode = () => {
+    if (!editing.value) {
+      inputValue.value = cssValue.value;
+    }
     editing.value = !editing.value;
   };
 

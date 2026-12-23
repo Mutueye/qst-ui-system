@@ -24,33 +24,23 @@
 
 <script lang="ts" setup>
   import { computed } from 'vue';
+  import { storeToRefs } from 'pinia';
   import SectionWrapper from '../SectionWrapper.vue';
   import IntroBox from './IntroBox.vue';
-  import { cssVarPrepend } from '@/utils/theme/themeManager';
-  import { cssVarCodex, currentThemeOption } from '@itshixun/qst-ui-system';
+  import { cssVarPrepend, getThemeCssVarMap } from '@/utils/theme/themeManager';
+  import { cssVarCodex } from '@itshixun/qst-ui-system';
+  import { useToggleDayNight } from '@/componsables/useToggleDayNight';
+  import { useThemeStore } from '@/store/theme';
+  import { useThemeMode } from '../../composables/useThemeMode';
 
   const colorTypeList = cssVarCodex['color'];
   type ColorType = (typeof colorTypeList)[number];
 
-  const colorScheme = computed(() => {
-    type ColorSchemeType = Record<ColorType, string[]>;
-    const scheme: Partial<ColorSchemeType> = {};
-    colorTypeList.forEach((type) => {
-      scheme[type] = generateColorVars(type);
-    });
-    return scheme;
-  });
-
-  // 主题类名挂载在 targetEl 上（demo 中为 document.documentElement），从该元素读取变量值
-  const getThemeTargetEl = () => {
-    const targetEl = currentThemeOption.targetEl;
-    const el = Array.isArray(targetEl) ? targetEl[0] : targetEl;
-    return (el as HTMLElement) || document.documentElement;
-  };
-
-  const getCssVarValue = (cssVar: string) => {
-    return getComputedStyle(getThemeTargetEl()).getPropertyValue(cssVar).trim();
-  };
+  const { dayNightMode } = useToggleDayNight();
+  const themeStore = useThemeStore();
+  const { currentThemeData } = storeToRefs(themeStore);
+  const injectedMode = useThemeMode();
+  const activeMode = computed(() => injectedMode?.value ?? dayNightMode.value);
 
   const generateColorVars = (color: string) => {
     const list: string[] = [];
@@ -64,4 +54,19 @@
     }
     return list;
   };
+
+  const colorScheme = computed(() => {
+    type ColorSchemeType = Record<ColorType, string[]>;
+    const scheme: Partial<ColorSchemeType> = {};
+    colorTypeList.forEach((type) => {
+      scheme[type] = generateColorVars(type);
+    });
+    return scheme;
+  });
+
+  const cssVarMap = computed(() =>
+    currentThemeData.value ? getThemeCssVarMap(currentThemeData.value, activeMode.value) : {},
+  );
+
+  const getCssVarValue = (cssVar: string) => cssVarMap.value[cssVar] ?? '';
 </script>
