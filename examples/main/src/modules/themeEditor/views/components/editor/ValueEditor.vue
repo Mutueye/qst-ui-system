@@ -1,7 +1,11 @@
 <template>
-  <div v-if="editing" class="flex flex-row items-center justify-between w-full min-w-0">
+  <div
+    v-if="editing"
+    ref="editingContainer"
+    class="flex flex-row items-center justify-between w-full min-w-0"
+    @focusout="onFocusOut">
     <el-input v-model="inputValue" class="mr-spacing-xs flex-1"></el-input>
-    <el-button type="primary" @click="onConfirm">确定</el-button>
+    <el-button type="primary" @mousedown.prevent @click="onConfirm">确定</el-button>
   </div>
   <div
     v-else
@@ -20,6 +24,7 @@
   const { cssValue } = toRefs(props);
 
   const editing = ref(false);
+  const editingContainer = ref<HTMLElement | null>(null);
   const inputValue = ref(cssValue.value);
 
   const emit = defineEmits(['change']);
@@ -35,6 +40,19 @@
       inputValue.value = cssValue.value;
     }
     editing.value = !editing.value;
+  };
+
+  const cancelEditing = () => {
+    editing.value = false;
+    inputValue.value = cssValue.value;
+  };
+
+  const onFocusOut = (event: FocusEvent) => {
+    const nextTarget = event.relatedTarget;
+    if (nextTarget instanceof Node && editingContainer.value?.contains(nextTarget)) {
+      return;
+    }
+    cancelEditing();
   };
 
   const onConfirm = () => {
