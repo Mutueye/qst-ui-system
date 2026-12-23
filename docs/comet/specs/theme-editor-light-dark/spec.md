@@ -41,3 +41,10 @@ Acceptance: A4
 复用 qst-ui-system 已有的 `athena dark`、`athena --el-dark`、`--el-dark`、`--el-light` 局部模式支持，不改变库端变量生成规则。新增测试覆盖分类分组、按模式更新 token、颜色无关字段双模式同步、主题 CSS 变量映射与局部模式注入；构建、类型检查、测试和 lint 通过。
 
 Acceptance: A5
+
+## Requirement: color-independent-input-validation 颜色无关字段输入校验
+
+主题编辑器中颜色无关字段（圆角、间距、字号、组件大小）的输入框在点击“确定”时校验输入值是否为合法 CSS 值。校验属性映射为：圆角 `border-radius`、间距 `margin`、字号 `font-size`、组件大小 `width`。空值、仅空白、包含控制字符或包含 `;`、`{`、`}`、`<`、`>` 的值一律视为无效；其他值使用浏览器 `CSS.supports` 判定，无该 API 时使用元素样式解析兜底。
+
+输入有效值时，保存去除首尾空白后的值，并按现有行为同步更新 light/dark 两套主题配置和主题变量。输入无效值时，显示提示，不更新主题配置、不重设主题变量，不退出编辑，不变更输入框内的无效值。
+

@@ -17,11 +17,14 @@
 
 <script lang="ts" setup>
   import { toRefs, ref, watch } from 'vue';
+  import { ElMessage } from 'element-plus';
+  import { isValidCssValue } from '@/utils/theme/themeManager';
 
   const props = defineProps<{
     cssValue: string;
+    cssProperty?: string;
   }>();
-  const { cssValue } = toRefs(props);
+  const { cssValue, cssProperty } = toRefs(props);
 
   const editing = ref(false);
   const editingContainer = ref<HTMLElement | null>(null);
@@ -56,9 +59,16 @@
   };
 
   const onConfirm = () => {
+    const nextValue = inputValue.value.trim();
+    const invalidCss = cssProperty.value ? !isValidCssValue(cssProperty.value, nextValue) : false;
+    if (!nextValue || invalidCss) {
+      ElMessage.warning('请输入有效的 CSS 值');
+      return;
+    }
     editing.value = false;
-    if (inputValue.value !== cssValue.value) {
-      emit('change', inputValue.value);
+    inputValue.value = nextValue;
+    if (nextValue !== cssValue.value) {
+      emit('change', nextValue);
     }
   };
 </script>

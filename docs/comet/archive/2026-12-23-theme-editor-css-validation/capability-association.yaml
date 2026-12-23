@@ -1,0 +1,88 @@
+schema: comet.capability-association.v1
+status: suggested
+workflow: native
+capability: theme-editor-light-dark
+current_spec: docs/comet/specs/theme-editor-light-dark/spec.md
+current_hash: ad828b0d254ef9551b23491021e4d61fc4e717c6f5b1aec465e5f0011bab4e7d
+confidence: high
+query: examples/main项目的主题编辑器中，颜色无关字段的输入框，需要增加有效值验证，对于css无效的值，点击确定时给出提示，并恢复原值。
+reason: 当前总 Spec 已命中，并找到 1 个历史来源；已核对当前能力文件，匹配 7 个查询词（high）
+historical_sources:
+  - docs/comet/archive/2026-12-23-theme-editor-light-dark/specs/theme-editor-light-dark/spec.md
+evidence:
+  - source: docs/comet/specs/theme-editor-light-dark/spec.md
+    kind: native-spec
+    title: "Capability: theme-editor-light-dark"
+    snippet: >-
+      # Capability: theme-editor-light-dark
+
+
+      ## Requirements
+
+
+      ### 编辑器局部模式分区
+
+
+      主题编辑器编辑区的同一个 `el-scrollbar` 内按以下顺序渲染三部分：
+
+
+      1. Light 模式颜色区：使用 `--el-light` 局部模式类，展示主题色、文字色、背景色、边框色、填充色、自定义附加色在 light
+      模式下的字段。
+
+      2. Dark 模式颜色区：使用 `--el-dark` 局部模式类，展示同一组颜色分类在 dark 模式下的字段。
+
+      3. 颜色无关区：不添加局部模式类，展示圆角、间距、字号、组件大小字段，并跟随全局 `dayNightMode`。
+
+
+      Light 与 Dark 颜色区同时存在，不要求用户先切换全局模式；局部模式区应具有当前模式的背景与文字颜色，且不影响页面其他区域。
+
+
+      Acceptance: A1
+
+
+      ### 颜色字段按模式独立编辑
+
+
+      颜色分类字段的读取和写入必须限定在所属局部模式。修改 Light 区字段只更新 `config.light` 对应 token；修改 Dark
+      区字段只更新 `config.dark` 对应 token。修改后调用主题变量注入，使当前主题立即生效。
+
+
+      同一个颜色 token（例如 `primary`）允许在 light/dark 两套配置中保存不同值；Light 区编辑不
+  - source: docs/comet/archive/2026-12-23-theme-editor-light-dark/specs/theme-editor-light-dark/spec.md
+    kind: native-archive
+    title: "Capability: theme-editor-light-dark"
+    snippet: >-
+      # Capability: theme-editor-light-dark
+
+
+      ## Requirements
+
+
+      ### 编辑器局部模式分区
+
+
+      主题编辑器编辑区的同一个 `el-scrollbar` 内按以下顺序渲染三部分：
+
+
+      1. Light 模式颜色区：使用 `--el-light` 局部模式类，展示主题色、文字色、背景色、边框色、填充色、自定义附加色在 light
+      模式下的字段。
+
+      2. Dark 模式颜色区：使用 `--el-dark` 局部模式类，展示同一组颜色分类在 dark 模式下的字段。
+
+      3. 颜色无关区：不添加局部模式类，展示圆角、间距、字号、组件大小字段，并跟随全局 `dayNightMode`。
+
+
+      Light 与 Dark 颜色区同时存在，不要求用户先切换全局模式；局部模式区应具有当前模式的背景与文字颜色，且不影响页面其他区域。
+
+
+      Acceptance: A1
+
+
+      ### 颜色字段按模式独立编辑
+
+
+      颜色分类字段的读取和写入必须限定在所属局部模式。修改 Light 区字段只更新 `config.light` 对应 token；修改 Dark
+      区字段只更新 `config.dark` 对应 token。修改后调用主题变量注入，使当前主题立即生效。
+
+
+      同一个颜色 token（例如 `primary`）允许在 light/dark 两套配置中保存不同值；Light 区编辑不

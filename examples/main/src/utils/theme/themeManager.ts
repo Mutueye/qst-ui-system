@@ -15,10 +15,48 @@ export enum ThemeEditorControlType {
   Input = 'input',
 }
 
-export type ThemeEditorCategory = {
+type ThemeEditorCategoryBase = {
   title: string;
   category: ThemeCategory;
-  configType: ThemeEditorControlType;
+};
+
+export type ColorThemeEditorCategory = ThemeEditorCategoryBase & {
+  configType: ThemeEditorControlType.Color;
+};
+
+export type InputThemeEditorCategory = ThemeEditorCategoryBase & {
+  configType: ThemeEditorControlType.Input;
+  /** 颜色无关字段输入校验使用的 CSS 属性 */
+  cssProperty: string;
+};
+
+export type ThemeEditorCategory = ColorThemeEditorCategory | InputThemeEditorCategory;
+
+const UNSAFE_CSS_VALUE_CHARS = /[;{}<>]/;
+
+const hasControlCharacters = (value: string): boolean => {
+  for (let index = 0; index < value.length; index++) {
+    const code = value.charCodeAt(index);
+    if (code <= 0x001f || code === 0x007f) return true;
+  }
+  return false;
+};
+
+/** 校验颜色无关字段输入值是否为合法 CSS 值 */
+export const isValidCssValue = (property: string, value: string): boolean => {
+  const trimmed = value.trim();
+  if (!trimmed || UNSAFE_CSS_VALUE_CHARS.test(trimmed) || hasControlCharacters(trimmed)) {
+    return false;
+  }
+  if (typeof CSS !== 'undefined' && typeof CSS.supports === 'function') {
+    return CSS.supports(property, trimmed);
+  }
+  if (typeof document !== 'undefined') {
+    const probe = document.createElement('div');
+    probe.style.setProperty(property, trimmed);
+    return probe.style.getPropertyValue(property) !== '';
+  }
+  return false;
 };
 
 export const editorCategories: ThemeEditorCategory[] = [
@@ -56,30 +94,34 @@ export const editorCategories: ThemeEditorCategory[] = [
     title: '圆角',
     category: ThemeCategory.BorderRadius,
     configType: ThemeEditorControlType.Input,
+    cssProperty: 'border-radius',
   },
   {
     title: '间距',
     category: ThemeCategory.Spacing,
     configType: ThemeEditorControlType.Input,
+    cssProperty: 'margin',
   },
   {
     title: '字号',
     category: ThemeCategory.FontSize,
     configType: ThemeEditorControlType.Input,
+    cssProperty: 'font-size',
   },
   {
     title: '组件大小',
     category: ThemeCategory.ComponentSize,
     configType: ThemeEditorControlType.Input,
+    cssProperty: 'width',
   },
 ];
 
 export const getEditorCategoryGroups = () => ({
   colorCategories: editorCategories.filter(
-    (item) => item.configType === ThemeEditorControlType.Color,
+    (item): item is ColorThemeEditorCategory => item.configType === ThemeEditorControlType.Color,
   ),
   nonColorCategories: editorCategories.filter(
-    (item) => item.configType === ThemeEditorControlType.Input,
+    (item): item is InputThemeEditorCategory => item.configType === ThemeEditorControlType.Input,
   ),
 });
 

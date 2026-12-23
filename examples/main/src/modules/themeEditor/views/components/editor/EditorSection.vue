@@ -8,6 +8,7 @@
       <ValueEditor
         v-if="editorCategory.configType === ThemeEditorControlType.Input"
         :css-value="item.value"
+        :css-property="item.cssProperty"
         @change="(val: string) => onConfigChange(val, item.type)" />
       <ColorEditor
         v-else
@@ -57,8 +58,12 @@
   });
 
   const getConfigList = (configObj: Record<string, string>) => {
-    const list: { type: string; cssVar: string; value: string }[] = [];
+    const list: { type: string; cssVar: string; value: string; cssProperty?: string }[] = [];
     if (configObj) {
+      const cssProperty =
+        editorCategory.value.configType === ThemeEditorControlType.Input
+          ? editorCategory.value.cssProperty
+          : undefined;
       Object.keys(configObj).forEach((configKey) => {
         const configVal = configObj[configKey];
         const cssVar = `${cssVarPrepend}-${editorCategory.value.category}${
@@ -68,6 +73,7 @@
           type: configKey,
           cssVar,
           value: configVal,
+          cssProperty,
         });
       });
     }
