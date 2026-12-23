@@ -4,7 +4,10 @@
     ref="editingContainer"
     class="flex flex-row items-center justify-between w-full min-w-0"
     @focusout="onFocusOut">
-    <el-input v-model="inputValue" class="mr-spacing-xs flex-1"></el-input>
+    <el-input
+      v-model="inputValue"
+      class="mr-spacing-xs flex-1"
+      @keydown="onInputKeydown"></el-input>
     <el-button type="primary" @mousedown.prevent @click="onConfirm">确定</el-button>
   </div>
   <div
@@ -69,6 +72,21 @@
     inputValue.value = nextValue;
     if (nextValue !== cssValue.value) {
       emit('change', nextValue);
+    }
+  };
+
+  const onInputKeydown = (event: Event | KeyboardEvent) => {
+    if (!(event instanceof KeyboardEvent) || event.isComposing) {
+      return;
+    }
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      onConfirm();
+      return;
+    }
+    if (event.key === 'Escape' || event.key === 'Esc') {
+      event.preventDefault();
+      cancelEditing();
     }
   };
 </script>

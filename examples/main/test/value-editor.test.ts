@@ -68,6 +68,58 @@ describe('ValueEditor', () => {
     expect(wrapper.emitted('change')?.[0]).toEqual(['4px']);
   });
 
+  it('submits the trimmed valid value and exits editing when pressing Enter', async () => {
+    vi.stubGlobal('CSS', {
+      supports: (property: string, value: string) =>
+        property === 'border-radius' && value === '4px',
+    });
+    const wrapper = mountValueEditor();
+
+    await wrapper.find('.cursor-pointer').trigger('click');
+    const input = wrapper.find('input');
+    await input.setValue(' 4px ');
+    await input.trigger('keydown', { key: 'Enter' });
+
+    expect(wrapper.find('input').exists()).toBe(false);
+    expect(wrapper.emitted('change')?.[0]).toEqual(['4px']);
+    await wrapper.setProps({ cssValue: '4px' });
+    expect(wrapper.text()).toBe('4px');
+    wrapper.unmount();
+  });
+
+  it('keeps editing with the invalid value when pressing Enter fails validation', async () => {
+    const warningSpy = vi.spyOn(ElMessage, 'warning').mockReturnValue(undefined as never);
+    vi.stubGlobal('CSS', { supports: () => false });
+    const wrapper = mountValueEditor();
+
+    await wrapper.find('.cursor-pointer').trigger('click');
+    const input = wrapper.find('input');
+    await input.setValue('not-a-radius');
+    await input.trigger('keydown', { key: 'Enter' });
+
+    expect(warningSpy).toHaveBeenCalledWith('请输入有效的 CSS 值');
+    expect(wrapper.find('input').exists()).toBe(true);
+    expect((wrapper.find('input').element as HTMLInputElement).value).toBe('not-a-radius');
+    expect(wrapper.emitted('change')).toBeUndefined();
+    wrapper.unmount();
+  });
+
+  it('cancels editing and restores the original value when pressing Escape', async () => {
+    const warningSpy = vi.spyOn(ElMessage, 'warning').mockReturnValue(undefined as never);
+    const wrapper = mountValueEditor();
+
+    await wrapper.find('.cursor-pointer').trigger('click');
+    const input = wrapper.find('input');
+    await input.setValue('4px');
+    await input.trigger('keydown', { key: 'Escape' });
+
+    expect(warningSpy).not.toHaveBeenCalled();
+    expect(wrapper.find('input').exists()).toBe(false);
+    expect(wrapper.text()).toBe('2px');
+    expect(wrapper.emitted('change')).toBeUndefined();
+    wrapper.unmount();
+  });
+
   it('shows a warning and keeps the invalid value while editing when confirm fails validation', async () => {
     const warningSpy = vi.spyOn(ElMessage, 'warning').mockReturnValue(undefined as never);
     vi.stubGlobal('CSS', {
