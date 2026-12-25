@@ -39,7 +39,7 @@ If there is no `.codegraph/` directory, skip CodeGraph entirely — indexing is 
 
 ## 项目概览
 
-qst-ui-system：QST 前端 UI 基础库 monorepo（pnpm workspaces，`packages/*` + `examples/*`）。
+qst-ui-system：QST 前端 UI 基础库 monorepo（pnpm workspaces，`packages/*` + `apps/*`）。
 
 对接设计端定制的主题规范（颜色/间距/圆角/边框等），生成基于 element-plus CSS 变量的主题配置，并适配 UnoCSS 等 CSS 框架；附带 normalize 等全局样式。设计端通过主题编辑器导出 JSON 主题列表，前端调用 `initQstTheme()` 注入主题样式。
 
@@ -49,7 +49,7 @@ qst-ui-system：QST 前端 UI 基础库 monorepo（pnpm workspaces，`packages/*
   - 入口 `src/index.ts`，导出 `src/theme/`：`defaultThemeList`、`theme`（`initQstTheme` 等）、`themeForUnocss`、`types`、`utils`。
   - `src/styles/scss/`（`normalize.scss`、`override_element_plus.scss`）经 sass 编译为 `src/styles/css/`。
   - 构建：Rollup 输出 cjs + es（terser 压缩），外部依赖仅 `color2k`。
-- `examples/main/` — Vue 3 + Vite + UnoCSS 示例应用（含主题编辑器），依赖 workspace 内的 `@itshixun/qst-ui-system`，组件测试用 vitest（jsdom）。
+- `apps/theme-editor/` — Vue 3 + Vite + UnoCSS 主题编辑器应用（包名 `@itshixun/theme-editor`），依赖 workspace 内的 `@itshixun/qst-ui-system`，组件测试用 vitest（jsdom）。
 - `docs/comet/` — Comet 工作流产物（changes、brief 等）。
 - `.agents/skills/` — Comet 相关 skills（comet、comet-native 等）。
 
@@ -61,7 +61,7 @@ qst-ui-system：QST 前端 UI 基础库 monorepo（pnpm workspaces，`packages/*
 - `pnpm dev` — 先构建，再并行启动各包 dev。
 - `pnpm lint` — 各包依次 lint（simple-git-hooks pre-commit 同样执行）。
 - `pnpm pub` — 构建并发布 `@itshixun/qst-ui-system`。
-- 注意：根目录 `pnpm test` 是占位脚本（直接报错退出）；真实测试在 `examples/main` 下运行。
+- 注意：根目录 `pnpm test` 是占位脚本（直接报错退出）；真实测试在 `apps/theme-editor` 下运行。
 
 `packages/qst-ui-system/`：
 
@@ -69,7 +69,7 @@ qst-ui-system：QST 前端 UI 基础库 monorepo（pnpm workspaces，`packages/*
 - `pnpm lint`（lint-staged → eslint --fix）、`pnpm format`（prettier --write）、`pnpm lint:es:check`、`pnpm lint:style:check`（stylelint）。
 - `pnpm pub` — 构建并 `npm publish`。
 
-`examples/main/`：
+`apps/theme-editor/`：
 
 - `pnpm dev` — Vite dev server。
 - `pnpm build:example` — vue-tsc 类型检查 + vite build。

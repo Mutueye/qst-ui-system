@@ -56,7 +56,7 @@ export default defineConfig(({ mode }) => {
 
   return {
     ...baseConfig,
-    build: { outDir: `../../dist/${process.env.npm_package_name ?? 'main'}` },
+    build: { outDir: '../../dist/theme-editor' },
     base: `${process.env.VITE_APP_BASE_PATH}`,
     server: {
       open: true,

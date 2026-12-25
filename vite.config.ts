@@ -7,7 +7,7 @@ export default defineConfig({
       'docs/**',
       '**/dist/**',
       '**/coverage/**',
-      'examples/main/test/**',
+      'apps/theme-editor/test/**',
     ],
     plugins: ['typescript', 'vue'],
     categories: {
@@ -24,7 +24,7 @@ export default defineConfig({
     },
     overrides: [
       {
-        files: ['examples/main/**'],
+        files: ['apps/theme-editor/**'],
         env: { browser: true, node: true },
         globals: { defineEmits: 'readonly', defineProps: 'readonly' },
       },
@@ -47,7 +47,7 @@ export default defineConfig({
       'docs/**',
       '**/dist/**',
       '**/coverage/**',
-      'examples/main/README.md',
+      'apps/theme-editor/README.md',
     ],
   },
 });

@@ -9,8 +9,8 @@
       "path": "../packages/qst-ui-system",
     },
     {
-      "name": "examples/main",
-      "path": "../examples/main",
+      "name": "apps/theme-editor",
+      "path": "../apps/theme-editor",
     },
   ],
   "settings": {
@@ -26,7 +26,7 @@
       "source.fixAll.stylelint": true,
     },
     "diffEditor.wordWrap": "off",
-    "unocss.root": ["examples/main"],
+    "unocss.root": ["apps/theme-editor"],
     "colorize.languages": [
       "json",
       "css",
