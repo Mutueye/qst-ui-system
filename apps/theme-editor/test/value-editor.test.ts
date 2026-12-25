@@ -48,6 +48,26 @@ describe('ValueEditor', () => {
     wrapper.unmount();
   });
 
+  it('focuses the input with cursor at the end of its value when entering edit mode', async () => {
+    const wrapper = mountValueEditor(document.body);
+
+    await wrapper.find('.cursor-pointer').trigger('click');
+    await nextTick();
+
+    const input = wrapper.find('input');
+    expect(input.exists()).toBe(true);
+    const inputEl = input.element as HTMLInputElement;
+    expect(document.activeElement).toBe(inputEl);
+    expect(inputEl.selectionStart).toBe('2px'.length);
+    expect(inputEl.selectionEnd).toBe('2px'.length);
+    expect(wrapper.emitted('change')).toBeUndefined();
+
+    await input.trigger('keydown', { key: 'Escape' });
+    expect(wrapper.find('input').exists()).toBe(false);
+    expect(wrapper.text()).toBe('2px');
+    wrapper.unmount();
+  });
+
   it('keeps editing when focus moves to confirm button and saves on confirm', async () => {
     const wrapper = mountValueEditor();
 

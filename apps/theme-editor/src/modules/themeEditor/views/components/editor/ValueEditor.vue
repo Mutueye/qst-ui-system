@@ -19,7 +19,7 @@
 </template>
 
 <script lang="ts" setup>
-  import { toRefs, ref, watch } from 'vue';
+  import { toRefs, ref, watch, nextTick } from 'vue';
   import { ElMessage } from 'element-plus';
   import { isValidCssValue } from '@/utils/theme/themeManager';
 
@@ -41,11 +41,23 @@
     }
   });
 
+  const focusInputAtEnd = async () => {
+    await nextTick();
+    const inputEl = editingContainer.value?.querySelector('input');
+    if (!inputEl) return;
+    inputEl.focus();
+    const end = inputValue.value.length;
+    inputEl.setSelectionRange(end, end);
+  };
+
   const toggleEditMode = () => {
     if (!editing.value) {
       inputValue.value = cssValue.value;
+      editing.value = true;
+      focusInputAtEnd();
+      return;
     }
-    editing.value = !editing.value;
+    editing.value = false;
   };
 
   const cancelEditing = () => {
